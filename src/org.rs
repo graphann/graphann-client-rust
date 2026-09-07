@@ -7,11 +7,10 @@
 
 use reqwest::Method;
 
-use crate::client::Client;
+use crate::client::{path_segment, Client};
 use crate::error::Error;
 use crate::types::{
-    ListSharedIndexesResponse, ListUserIndexesResponse, SyncDocumentsRequest,
-    SyncDocumentsResponse,
+    ListSharedIndexesResponse, ListUserIndexesResponse, SyncDocumentsRequest, SyncDocumentsResponse,
 };
 
 impl Client {
@@ -30,7 +29,7 @@ impl Client {
         org_id: &str,
         req: SyncDocumentsRequest,
     ) -> Result<SyncDocumentsResponse, Error> {
-        let path = format!("v1/orgs/{}/documents", org_id);
+        let path = format!("v1/orgs/{}/documents", path_segment(org_id));
         self.request_json(Method::POST, &path, Some(&req)).await
     }
 
@@ -41,7 +40,11 @@ impl Client {
         org_id: &str,
         user_id: &str,
     ) -> Result<ListUserIndexesResponse, Error> {
-        let path = format!("v1/orgs/{}/users/{}/indexes", org_id, user_id);
+        let path = format!(
+            "v1/orgs/{}/users/{}/indexes",
+            path_segment(org_id),
+            path_segment(user_id)
+        );
         self.request_json(Method::GET, &path, Option::<&()>::None)
             .await
     }
@@ -52,7 +55,7 @@ impl Client {
         &self,
         org_id: &str,
     ) -> Result<ListSharedIndexesResponse, Error> {
-        let path = format!("v1/orgs/{}/shared/indexes", org_id);
+        let path = format!("v1/orgs/{}/shared/indexes", path_segment(org_id));
         self.request_json(Method::GET, &path, Option::<&()>::None)
             .await
     }

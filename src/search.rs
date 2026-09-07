@@ -9,9 +9,12 @@ use std::sync::Arc;
 use reqwest::Method;
 use tracing::trace;
 
-use crate::client::Client;
+use crate::client::{path_segment, Client};
 use crate::error::Error;
-use crate::types::{MultiSearchRequest, MultiSearchResponse, SearchRequest, SearchResponse};
+use crate::types::{
+    BatchSearchRequest, BatchSearchResponse, MultiSearchRequest, MultiSearchResponse,
+    SearchRequest, SearchResponse,
+};
 
 impl Client {
     /// `POST /v1/tenants/{tenantID}/indexes/{indexID}/search`.
@@ -22,9 +25,37 @@ impl Client {
         index_id: &str,
         req: SearchRequest,
     ) -> Result<SearchResponse, Error> {
-        let tenant = self.require_tenant()?.to_string();
-        let path = format!("v1/tenants/{}/indexes/{}/search", tenant, index_id);
+        let tenant = self.require_tenant()?;
+        let path = format!(
+            "v1/tenants/{}/indexes/{}/search",
+            path_segment(tenant),
+            path_segment(index_id)
+        );
         self.cached_search(&path, req).await
+    }
+
+    /// `POST /v1/tenants/{tenantID}/indexes/{indexID}/search/batch`.
+    ///
+    /// Runs every query in [`BatchSearchRequest::queries`] against one index
+    /// in a single round trip, amortising request overhead and letting the
+    /// server share work across the batch. Results come back in request
+    /// order.
+    ///
+    /// Deliberately **not** cached or coalesced: a batch is keyed by its
+    /// whole query set, so hit rates collapse while the cache entries stay
+    /// large. Use [`Client::search`] when you want the cache.
+    pub async fn search_batch(
+        &self,
+        index_id: &str,
+        req: BatchSearchRequest,
+    ) -> Result<BatchSearchResponse, Error> {
+        let tenant = self.require_tenant()?;
+        let path = format!(
+            "v1/tenants/{}/indexes/{}/search/batch",
+            path_segment(tenant),
+            path_segment(index_id)
+        );
+        self.request_json(Method::POST, &path, Some(&req)).await
     }
 
     /// `POST /v1/orgs/{orgID}/users/{userID}/search` — multi-source
@@ -35,7 +66,11 @@ impl Client {
         user_id: &str,
         req: MultiSearchRequest,
     ) -> Result<MultiSearchResponse, Error> {
-        let path = format!("v1/orgs/{}/users/{}/search", org_id, user_id);
+        let path = format!(
+            "v1/orgs/{}/users/{}/search",
+            path_segment(org_id),
+            path_segment(user_id)
+        );
         self.request_json(Method::POST, &path, Some(&req)).await
     }
 
@@ -45,21 +80,28 @@ impl Client {
             serde_json::to_string(&req).map_err(Error::Decode)?
         );
 
-        // Fast-path: cache hit.
-        if let Some(cache) = self.cache() {
-            if let Some(hit) = cache.get(&cache_key) {
-                trace!(%path, "search cache hit");
-                #[cfg(feature = "metrics")]
-                self.report_cache(true);
-                return Ok((*hit).clone());
-            }
+        // Serialize lookup with invalidation; never hold the lock over an await.
+        let (generation, hit) = {
+            let generation = self.inner.cache_generation.lock();
+            (
+                *generation,
+                self.cache().and_then(|cache| cache.get(&cache_key)),
+            )
+        };
+        if let Some(hit) = hit {
+            trace!(%path, "search cache hit");
             #[cfg(feature = "metrics")]
+            self.report_cache(true);
+            return Ok((*hit).clone());
+        }
+        #[cfg(feature = "metrics")]
+        if self.cache().is_some() {
             self.report_cache(false);
         }
 
         // Coalesce concurrent identical calls.
         if let Some(sf) = self.singleflight() {
-            let key = cache_key.clone();
+            let key = format!("{generation}|{cache_key}");
             let client = self.clone();
             let req_for_call = req.clone();
             let path_owned = path.to_string();
@@ -78,9 +120,7 @@ impl Client {
                 .await;
             return match result {
                 Ok(arc) => {
-                    if let Some(cache) = self.cache() {
-                        cache.put(cache_key, arc.clone());
-                    }
+                    self.cache_search(generation, cache_key, arc.clone());
                     Ok((*arc).clone())
                 }
                 Err(msg) => Err(Error::Other(msg)),
@@ -88,8 +128,8 @@ impl Client {
         }
 
         let resp: SearchResponse = self.request_json(Method::POST, path, Some(&req)).await?;
-        if let Some(cache) = self.cache() {
-            cache.put(cache_key, Arc::new(resp.clone()));
+        if self.cache().is_some() {
+            self.cache_search(generation, cache_key, Arc::new(resp.clone()));
         }
         Ok(resp)
     }

@@ -2,7 +2,7 @@
 
 use reqwest::Method;
 
-use crate::client::Client;
+use crate::client::{path_segment, Client};
 use crate::error::Error;
 use crate::types::{CreateTenantRequest, ListTenantsResponse, Tenant};
 
@@ -22,7 +22,7 @@ impl Client {
 
     /// `GET /v1/tenants/{tenantID}`.
     pub async fn get_tenant(&self, tenant_id: &str) -> Result<Tenant, Error> {
-        let path = format!("v1/tenants/{}", tenant_id);
+        let path = format!("v1/tenants/{}", path_segment(tenant_id));
         self.request_json(Method::GET, &path, Option::<&()>::None)
             .await
     }
@@ -31,7 +31,7 @@ impl Client {
     /// indexes. Idempotent at the route level — returns `Error::NotFound`
     /// if the tenant does not exist.
     pub async fn delete_tenant(&self, tenant_id: &str) -> Result<(), Error> {
-        let path = format!("v1/tenants/{}", tenant_id);
+        let path = format!("v1/tenants/{}", path_segment(tenant_id));
         self.request_empty(Method::DELETE, &path, Option::<&()>::None)
             .await
     }

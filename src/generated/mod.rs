@@ -1,0 +1,8319 @@
+//! Types for the GraphANN HTTP API, generated from the OpenAPI spec.
+//!
+//! **This file is generated. Do not hand-edit it.**
+//!
+//! - Source spec: `api/openapi/spec.yaml` (GraphANN API v1.0.0)
+//! - Generator:   `graphann-codegen` (typify), committed under `codegen/`
+//! - Command:     `cargo run -p graphann-codegen`
+//!
+//! To change a type, change the spec and regenerate. Hand edits are
+//! overwritten by the next run, and the `generated_matches_spec` test in
+//! `tests/generated_staleness.rs` fails until the file matches the spec
+//! again.
+
+/// Error types.
+pub mod error {
+    /// Error from a `TryFrom` or `FromStr` implementation.
+    pub struct ConversionError(::std::borrow::Cow<'static, str>);
+    impl ::std::error::Error for ConversionError {}
+    impl ::std::fmt::Display for ConversionError {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> Result<(), ::std::fmt::Error> {
+            ::std::fmt::Display::fmt(&self.0, f)
+        }
+    }
+    impl ::std::fmt::Debug for ConversionError {
+        fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> Result<(), ::std::fmt::Error> {
+            ::std::fmt::Debug::fmt(&self.0, f)
+        }
+    }
+    impl From<&'static str> for ConversionError {
+        fn from(value: &'static str) -> Self {
+            Self(value.into())
+        }
+    }
+    impl From<String> for ConversionError {
+        fn from(value: String) -> Self {
+            Self(value.into())
+        }
+    }
+}
+///`AddDocumentsRequest`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "required": [
+///    "documents"
+///  ],
+///  "properties": {
+///    "bulk": {
+///      "description": "Enables bulk-ingest mode: in addition to deferring the\nper-batch save (`bulk` implies `defer_save`), the per-node\nHNSW graph insert is deferred and the delta graph is built\nonce, concurrently, when the caller POSTs to `.../flush`.\nThe fast path for large loads. IMPORTANT: bulk-ingested data\nis NOT searchable until `.../flush` builds the graph. Also\nsettable via the `?bulk=true` query param. Default false\npreserves the immediately-searchable per-node insert\nbehavior.\n",
+///      "default": false,
+///      "type": "boolean"
+///    },
+///    "defer_save": {
+///      "description": "Skips the per-batch full-delta save during a bulk load: data\nstays in memory (index marked dirty) and is persisted once\nthe caller POSTs to `.../flush`. Avoids an O(N^2) full-delta\nre-save on every ingest request. Also settable via the\n`?defer_save=true` query param. Default false preserves the\nper-batch save behavior.\n",
+///      "default": false,
+///      "type": "boolean"
+///    },
+///    "documents": {
+///      "type": "array",
+///      "items": {
+///        "$ref": "#/definitions/Document"
+///      },
+///      "minItems": 1
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct AddDocumentsRequest {
+    /// Enables bulk-ingest mode: in addition to deferring the
+    /// per-batch save (`bulk` implies `defer_save`), the per-node
+    /// HNSW graph insert is deferred and the delta graph is built
+    /// once, concurrently, when the caller POSTs to `.../flush`.
+    /// The fast path for large loads. IMPORTANT: bulk-ingested data
+    /// is NOT searchable until `.../flush` builds the graph. Also
+    /// settable via the `?bulk=true` query param. Default false
+    /// preserves the immediately-searchable per-node insert
+    /// behavior.
+    #[serde(default)]
+    pub bulk: bool,
+    /// Skips the per-batch full-delta save during a bulk load: data
+    /// stays in memory (index marked dirty) and is persisted once
+    /// the caller POSTs to `.../flush`. Avoids an O(N^2) full-delta
+    /// re-save on every ingest request. Also settable via the
+    /// `?defer_save=true` query param. Default false preserves the
+    /// per-batch save behavior.
+    #[serde(default)]
+    pub defer_save: bool,
+    pub documents: ::std::vec::Vec<Document>,
+}
+impl ::std::convert::From<&AddDocumentsRequest> for AddDocumentsRequest {
+    fn from(value: &AddDocumentsRequest) -> Self {
+        value.clone()
+    }
+}
+///`AddDocumentsResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "added": {
+///      "description": "Number of documents added.",
+///      "type": "integer"
+///    },
+///    "chunk_ids": {
+///      "description": "IDs of created chunks. These are store.ChunkID values, which are\nSTRINGS -- earlier revisions of this document typed them as\nintegers, which no server has ever sent.\n",
+///      "type": "array",
+///      "items": {
+///        "type": "string"
+///      }
+///    },
+///    "external_ids": {
+///      "description": "Present only when the server minted external IDs during this\ningest. A sharded index requires an external ID per document (it\nis the routing key), so documents that arrive without one are\ngiven one; this returns the durable IDs. Absent entirely for\nunsharded ingests and for sharded ingests where the client\nsupplied every ID.\n",
+///      "type": "array",
+///      "items": {
+///        "type": "string"
+///      }
+///    },
+///    "index_id": {
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct AddDocumentsResponse {
+    ///Number of documents added.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub added: ::std::option::Option<i64>,
+    /// IDs of created chunks. These are store.ChunkID values, which are
+    /// STRINGS -- earlier revisions of this document typed them as
+    /// integers, which no server has ever sent.
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub chunk_ids: ::std::vec::Vec<::std::string::String>,
+    /// Present only when the server minted external IDs during this
+    /// ingest. A sharded index requires an external ID per document (it
+    /// is the routing key), so documents that arrive without one are
+    /// given one; this returns the durable IDs. Absent entirely for
+    /// unsharded ingests and for sharded ingests where the client
+    /// supplied every ID.
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub external_ids: ::std::vec::Vec<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub index_id: ::std::option::Option<::std::string::String>,
+}
+impl ::std::convert::From<&AddDocumentsResponse> for AddDocumentsResponse {
+    fn from(value: &AddDocumentsResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for AddDocumentsResponse {
+    fn default() -> Self {
+        Self {
+            added: Default::default(),
+            chunk_ids: Default::default(),
+            external_ids: Default::default(),
+            index_id: Default::default(),
+        }
+    }
+}
+/// Body of `POST /v1/admin/cleanup-orphans`. `min_age` and `dry_run` echo
+/// the values the server actually applied, so a caller can confirm which
+/// cutoff was used. When `dry_run` is true, `removed` lists what *would*
+/// have been removed and nothing is deleted.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "Body of `POST /v1/admin/cleanup-orphans`. `min_age` and `dry_run` echo\nthe values the server actually applied, so a caller can confirm which\ncutoff was used. When `dry_run` is true, `removed` lists what *would*\nhave been removed and nothing is deleted.\n",
+///  "type": "object",
+///  "required": [
+///    "dry_run",
+///    "freed_bytes",
+///    "min_age",
+///    "removed"
+///  ],
+///  "properties": {
+///    "dry_run": {
+///      "description": "Echoes whether the sweep was a dry run.",
+///      "type": "boolean"
+///    },
+///    "freed_bytes": {
+///      "type": "integer",
+///      "format": "int64"
+///    },
+///    "min_age": {
+///      "description": "Minimum-age cutoff actually applied, as a Go duration string.",
+///      "type": "string",
+///      "example": "1h"
+///    },
+///    "removed": {
+///      "description": "Absolute paths removed (or, under dry_run, that would be removed).",
+///      "type": "array",
+///      "items": {
+///        "type": "string"
+///      }
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct AdminCleanupResponse {
+    ///Echoes whether the sweep was a dry run.
+    pub dry_run: bool,
+    pub freed_bytes: i64,
+    ///Minimum-age cutoff actually applied, as a Go duration string.
+    pub min_age: ::std::string::String,
+    ///Absolute paths removed (or, under dry_run, that would be removed).
+    pub removed: ::std::vec::Vec<::std::string::String>,
+}
+impl ::std::convert::From<&AdminCleanupResponse> for AdminCleanupResponse {
+    fn from(value: &AdminCleanupResponse) -> Self {
+        value.clone()
+    }
+}
+/// Body of `POST /v1/admin/gc`, written by IncrementalHandlers.RunGCAll.
+/// Reports the total across every loaded index; there is no per-index
+/// breakdown and no count of indexes swept.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "Body of `POST /v1/admin/gc`, written by IncrementalHandlers.RunGCAll.\nReports the total across every loaded index; there is no per-index\nbreakdown and no count of indexes swept.\n",
+///  "type": "object",
+///  "required": [
+///    "deleted_count"
+///  ],
+///  "properties": {
+///    "deleted_count": {
+///      "description": "Total expired documents deleted across all loaded indexes.",
+///      "type": "integer"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct AdminGcResponse {
+    ///Total expired documents deleted across all loaded indexes.
+    pub deleted_count: i64,
+}
+impl ::std::convert::From<&AdminGcResponse> for AdminGcResponse {
+    fn from(value: &AdminGcResponse) -> Self {
+        value.clone()
+    }
+}
+///`ApiError`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "required": [
+///    "code",
+///    "message"
+///  ],
+///  "properties": {
+///    "code": {
+///      "description": "Machine-readable error code.",
+///      "type": "string",
+///      "enum": [
+///        "internal_error",
+///        "bad_request",
+///        "unauthorized",
+///        "forbidden",
+///        "not_found",
+///        "conflict",
+///        "quota_exceeded",
+///        "rate_limited",
+///        "validation_error",
+///        "index_not_ready",
+///        "index_building",
+///        "service_unavailable",
+///        "payload_too_large",
+///        "not_implemented"
+///      ]
+///    },
+///    "details": {
+///      "description": "Optional structured details about the error."
+///    },
+///    "message": {
+///      "description": "Human-readable error message.",
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct ApiError {
+    ///Machine-readable error code.
+    pub code: ApiErrorCode,
+    ///Optional structured details about the error.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub details: ::std::option::Option<::serde_json::Value>,
+    ///Human-readable error message.
+    pub message: ::std::string::String,
+}
+impl ::std::convert::From<&ApiError> for ApiError {
+    fn from(value: &ApiError) -> Self {
+        value.clone()
+    }
+}
+///Machine-readable error code.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "Machine-readable error code.",
+///  "type": "string",
+///  "enum": [
+///    "internal_error",
+///    "bad_request",
+///    "unauthorized",
+///    "forbidden",
+///    "not_found",
+///    "conflict",
+///    "quota_exceeded",
+///    "rate_limited",
+///    "validation_error",
+///    "index_not_ready",
+///    "index_building",
+///    "service_unavailable",
+///    "payload_too_large",
+///    "not_implemented"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum ApiErrorCode {
+    #[serde(rename = "internal_error")]
+    InternalError,
+    #[serde(rename = "bad_request")]
+    BadRequest,
+    #[serde(rename = "unauthorized")]
+    Unauthorized,
+    #[serde(rename = "forbidden")]
+    Forbidden,
+    #[serde(rename = "not_found")]
+    NotFound,
+    #[serde(rename = "conflict")]
+    Conflict,
+    #[serde(rename = "quota_exceeded")]
+    QuotaExceeded,
+    #[serde(rename = "rate_limited")]
+    RateLimited,
+    #[serde(rename = "validation_error")]
+    ValidationError,
+    #[serde(rename = "index_not_ready")]
+    IndexNotReady,
+    #[serde(rename = "index_building")]
+    IndexBuilding,
+    #[serde(rename = "service_unavailable")]
+    ServiceUnavailable,
+    #[serde(rename = "payload_too_large")]
+    PayloadTooLarge,
+    #[serde(rename = "not_implemented")]
+    NotImplemented,
+}
+impl ::std::convert::From<&Self> for ApiErrorCode {
+    fn from(value: &ApiErrorCode) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for ApiErrorCode {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::InternalError => f.write_str("internal_error"),
+            Self::BadRequest => f.write_str("bad_request"),
+            Self::Unauthorized => f.write_str("unauthorized"),
+            Self::Forbidden => f.write_str("forbidden"),
+            Self::NotFound => f.write_str("not_found"),
+            Self::Conflict => f.write_str("conflict"),
+            Self::QuotaExceeded => f.write_str("quota_exceeded"),
+            Self::RateLimited => f.write_str("rate_limited"),
+            Self::ValidationError => f.write_str("validation_error"),
+            Self::IndexNotReady => f.write_str("index_not_ready"),
+            Self::IndexBuilding => f.write_str("index_building"),
+            Self::ServiceUnavailable => f.write_str("service_unavailable"),
+            Self::PayloadTooLarge => f.write_str("payload_too_large"),
+            Self::NotImplemented => f.write_str("not_implemented"),
+        }
+    }
+}
+impl ::std::str::FromStr for ApiErrorCode {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "internal_error" => Ok(Self::InternalError),
+            "bad_request" => Ok(Self::BadRequest),
+            "unauthorized" => Ok(Self::Unauthorized),
+            "forbidden" => Ok(Self::Forbidden),
+            "not_found" => Ok(Self::NotFound),
+            "conflict" => Ok(Self::Conflict),
+            "quota_exceeded" => Ok(Self::QuotaExceeded),
+            "rate_limited" => Ok(Self::RateLimited),
+            "validation_error" => Ok(Self::ValidationError),
+            "index_not_ready" => Ok(Self::IndexNotReady),
+            "index_building" => Ok(Self::IndexBuilding),
+            "service_unavailable" => Ok(Self::ServiceUnavailable),
+            "payload_too_large" => Ok(Self::PayloadTooLarge),
+            "not_implemented" => Ok(Self::NotImplemented),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for ApiErrorCode {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for ApiErrorCode {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for ApiErrorCode {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+///`ApiKeyListItem`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "required": [
+///    "created_at",
+///    "id",
+///    "name",
+///    "user_id"
+///  ],
+///  "properties": {
+///    "created_at": {
+///      "type": "string",
+///      "format": "date-time"
+///    },
+///    "id": {
+///      "type": "string"
+///    },
+///    "last_used_at": {
+///      "description": "Set when the key has been validated at least once.",
+///      "type": "string",
+///      "format": "date-time"
+///    },
+///    "name": {
+///      "type": "string"
+///    },
+///    "user_id": {
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct ApiKeyListItem {
+    pub created_at: ::chrono::DateTime<::chrono::offset::Utc>,
+    pub id: ::std::string::String,
+    ///Set when the key has been validated at least once.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub last_used_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+    pub name: ::std::string::String,
+    pub user_id: ::std::string::String,
+}
+impl ::std::convert::From<&ApiKeyListItem> for ApiKeyListItem {
+    fn from(value: &ApiKeyListItem) -> Self {
+        value.clone()
+    }
+}
+///`BackupChunkInfo`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "key": {
+///      "description": "Storage key for this chunk.",
+///      "type": "string"
+///    },
+///    "sha256": {
+///      "type": "string"
+///    },
+///    "size": {
+///      "description": "Compressed on-storage size in bytes.",
+///      "type": "integer",
+///      "format": "int64"
+///    },
+///    "uncompressed_size": {
+///      "type": "integer",
+///      "format": "int64"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct BackupChunkInfo {
+    ///Storage key for this chunk.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub key: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub sha256: ::std::option::Option<::std::string::String>,
+    ///Compressed on-storage size in bytes.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub size: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub uncompressed_size: ::std::option::Option<i64>,
+}
+impl ::std::convert::From<&BackupChunkInfo> for BackupChunkInfo {
+    fn from(value: &BackupChunkInfo) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for BackupChunkInfo {
+    fn default() -> Self {
+        Self {
+            key: Default::default(),
+            sha256: Default::default(),
+            size: Default::default(),
+            uncompressed_size: Default::default(),
+        }
+    }
+}
+///`BackupManifest`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "chunks": {
+///      "type": "array",
+///      "items": {
+///        "$ref": "#/definitions/BackupChunkInfo"
+///      }
+///    },
+///    "created_at": {
+///      "type": "string",
+///      "format": "date-time"
+///    },
+///    "id": {
+///      "description": "Same value as the backup id returned alongside the manifest.",
+///      "type": "string"
+///    },
+///    "meta": {
+///      "$ref": "#/definitions/BackupMeta"
+///    },
+///    "total_size": {
+///      "type": "integer",
+///      "format": "int64"
+///    },
+///    "version": {
+///      "type": "integer"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct BackupManifest {
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub chunks: ::std::vec::Vec<BackupChunkInfo>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub created_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+    ///Same value as the backup id returned alongside the manifest.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub id: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub meta: ::std::option::Option<BackupMeta>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub total_size: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub version: ::std::option::Option<i64>,
+}
+impl ::std::convert::From<&BackupManifest> for BackupManifest {
+    fn from(value: &BackupManifest) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for BackupManifest {
+    fn default() -> Self {
+        Self {
+            chunks: Default::default(),
+            created_at: Default::default(),
+            id: Default::default(),
+            meta: Default::default(),
+            total_size: Default::default(),
+            version: Default::default(),
+        }
+    }
+}
+///`BackupMeta`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "description": {
+///      "type": "string"
+///    },
+///    "graphann_version": {
+///      "type": "string"
+///    },
+///    "index_id": {
+///      "type": "string"
+///    },
+///    "labels": {
+///      "type": "object",
+///      "additionalProperties": {
+///        "type": "string"
+///      }
+///    },
+///    "tenant_id": {
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct BackupMeta {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub description: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub graphann_version: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub index_id: ::std::option::Option<::std::string::String>,
+    #[serde(
+        default,
+        skip_serializing_if = ":: std :: collections :: HashMap::is_empty"
+    )]
+    pub labels: ::std::collections::HashMap<::std::string::String, ::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub tenant_id: ::std::option::Option<::std::string::String>,
+}
+impl ::std::convert::From<&BackupMeta> for BackupMeta {
+    fn from(value: &BackupMeta) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for BackupMeta {
+    fn default() -> Self {
+        Self {
+            description: Default::default(),
+            graphann_version: Default::default(),
+            index_id: Default::default(),
+            labels: Default::default(),
+            tenant_id: Default::default(),
+        }
+    }
+}
+/// Condensed view returned by list-backups. NOTE: this struct has
+/// no JSON tags on the server, so the field names below are the Go
+/// field names verbatim (capitalized), not the snake_case used
+/// elsewhere in this API.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "Condensed view returned by list-backups. NOTE: this struct has\nno JSON tags on the server, so the field names below are the Go\nfield names verbatim (capitalized), not the snake_case used\nelsewhere in this API.\n",
+///  "type": "object",
+///  "properties": {
+///    "CreatedAt": {
+///      "type": "string",
+///      "format": "date-time"
+///    },
+///    "ID": {
+///      "type": "string"
+///    },
+///    "IndexID": {
+///      "type": "string"
+///    },
+///    "NumChunks": {
+///      "type": "integer"
+///    },
+///    "TenantID": {
+///      "type": "string"
+///    },
+///    "TotalSize": {
+///      "type": "integer",
+///      "format": "int64"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct BackupSummary {
+    #[serde(
+        rename = "CreatedAt",
+        default,
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub created_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+    #[serde(
+        rename = "ID",
+        default,
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub id: ::std::option::Option<::std::string::String>,
+    #[serde(
+        rename = "IndexID",
+        default,
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub index_id: ::std::option::Option<::std::string::String>,
+    #[serde(
+        rename = "NumChunks",
+        default,
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub num_chunks: ::std::option::Option<i64>,
+    #[serde(
+        rename = "TenantID",
+        default,
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub tenant_id: ::std::option::Option<::std::string::String>,
+    #[serde(
+        rename = "TotalSize",
+        default,
+        skip_serializing_if = "::std::option::Option::is_none"
+    )]
+    pub total_size: ::std::option::Option<i64>,
+}
+impl ::std::convert::From<&BackupSummary> for BackupSummary {
+    fn from(value: &BackupSummary) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for BackupSummary {
+    fn default() -> Self {
+        Self {
+            created_at: Default::default(),
+            id: Default::default(),
+            index_id: Default::default(),
+            num_chunks: Default::default(),
+            tenant_id: Default::default(),
+            total_size: Default::default(),
+        }
+    }
+}
+///`BatchSearchRequest`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "required": [
+///    "queries"
+///  ],
+///  "properties": {
+///    "queries": {
+///      "description": "Up to 128 independent queries, each valid on its own against `/search`.",
+///      "type": "array",
+///      "items": {
+///        "$ref": "#/definitions/SearchRequest"
+///      },
+///      "maxItems": 128
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct BatchSearchRequest {
+    ///Up to 128 independent queries, each valid on its own against `/search`.
+    pub queries: ::std::vec::Vec<SearchRequest>,
+}
+impl ::std::convert::From<&BatchSearchRequest> for BatchSearchRequest {
+    fn from(value: &BatchSearchRequest) -> Self {
+        value.clone()
+    }
+}
+///`BatchSearchResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "responses": {
+///      "description": "One entry per request query, in the same order.",
+///      "type": "array",
+///      "items": {
+///        "$ref": "#/definitions/BatchSearchResult"
+///      }
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct BatchSearchResponse {
+    ///One entry per request query, in the same order.
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub responses: ::std::vec::Vec<BatchSearchResult>,
+}
+impl ::std::convert::From<&BatchSearchResponse> for BatchSearchResponse {
+    fn from(value: &BatchSearchResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for BatchSearchResponse {
+    fn default() -> Self {
+        Self {
+            responses: Default::default(),
+        }
+    }
+}
+///`BatchSearchResult`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "error": {
+///      "description": "Set instead of `results`/`total` when this one query failed; the rest of the batch is unaffected.",
+///      "type": "string"
+///    },
+///    "results": {
+///      "type": "array",
+///      "items": {
+///        "$ref": "#/definitions/SearchResult"
+///      }
+///    },
+///    "total": {
+///      "type": "integer"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct BatchSearchResult {
+    ///Set instead of `results`/`total` when this one query failed; the rest of the batch is unaffected.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub error: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub results: ::std::vec::Vec<SearchResult>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub total: ::std::option::Option<i64>,
+}
+impl ::std::convert::From<&BatchSearchResult> for BatchSearchResult {
+    fn from(value: &BatchSearchResult) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for BatchSearchResult {
+    fn default() -> Self {
+        Self {
+            error: Default::default(),
+            results: Default::default(),
+            total: Default::default(),
+        }
+    }
+}
+///`BulkDeleteByExternalIDsRequest`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "required": [
+///    "external_ids"
+///  ],
+///  "properties": {
+///    "external_ids": {
+///      "description": "Client-provided external IDs to delete.",
+///      "type": "array",
+///      "items": {
+///        "type": "string"
+///      },
+///      "minItems": 1
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct BulkDeleteByExternalIDsRequest {
+    ///Client-provided external IDs to delete.
+    pub external_ids: ::std::vec::Vec<::std::string::String>,
+}
+impl ::std::convert::From<&BulkDeleteByExternalIDsRequest> for BulkDeleteByExternalIDsRequest {
+    fn from(value: &BulkDeleteByExternalIDsRequest) -> Self {
+        value.clone()
+    }
+}
+///`BulkDeleteByExternalIDsResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "chunks_deleted": {
+///      "type": "integer"
+///    },
+///    "deleted_per_id": {
+///      "description": "Map of external ID to number of chunks deleted.",
+///      "type": "object",
+///      "additionalProperties": {
+///        "type": "integer"
+///      }
+///    },
+///    "documents_deleted": {
+///      "type": "integer"
+///    },
+///    "index_id": {
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct BulkDeleteByExternalIDsResponse {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub chunks_deleted: ::std::option::Option<i64>,
+    ///Map of external ID to number of chunks deleted.
+    #[serde(
+        default,
+        skip_serializing_if = ":: std :: collections :: HashMap::is_empty"
+    )]
+    pub deleted_per_id: ::std::collections::HashMap<::std::string::String, i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub documents_deleted: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub index_id: ::std::option::Option<::std::string::String>,
+}
+impl ::std::convert::From<&BulkDeleteByExternalIDsResponse> for BulkDeleteByExternalIDsResponse {
+    fn from(value: &BulkDeleteByExternalIDsResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for BulkDeleteByExternalIDsResponse {
+    fn default() -> Self {
+        Self {
+            chunks_deleted: Default::default(),
+            deleted_per_id: Default::default(),
+            documents_deleted: Default::default(),
+            index_id: Default::default(),
+        }
+    }
+}
+///`BulkDeleteDocumentsRequest`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "required": [
+///    "document_ids"
+///  ],
+///  "properties": {
+///    "document_ids": {
+///      "type": "array",
+///      "items": {
+///        "type": "integer"
+///      },
+///      "minItems": 1
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct BulkDeleteDocumentsRequest {
+    pub document_ids: ::std::vec::Vec<i64>,
+}
+impl ::std::convert::From<&BulkDeleteDocumentsRequest> for BulkDeleteDocumentsRequest {
+    fn from(value: &BulkDeleteDocumentsRequest) -> Self {
+        value.clone()
+    }
+}
+///`BulkDeleteDocumentsResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "chunks_deleted": {
+///      "type": "integer"
+///    },
+///    "deleted_per_doc": {
+///      "description": "Map of document ID to number of chunks deleted.",
+///      "type": "object",
+///      "additionalProperties": {
+///        "type": "integer"
+///      }
+///    },
+///    "documents_deleted": {
+///      "type": "integer"
+///    },
+///    "index_id": {
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct BulkDeleteDocumentsResponse {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub chunks_deleted: ::std::option::Option<i64>,
+    ///Map of document ID to number of chunks deleted.
+    #[serde(
+        default,
+        skip_serializing_if = ":: std :: collections :: HashMap::is_empty"
+    )]
+    pub deleted_per_doc: ::std::collections::HashMap<::std::string::String, i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub documents_deleted: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub index_id: ::std::option::Option<::std::string::String>,
+}
+impl ::std::convert::From<&BulkDeleteDocumentsResponse> for BulkDeleteDocumentsResponse {
+    fn from(value: &BulkDeleteDocumentsResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for BulkDeleteDocumentsResponse {
+    fn default() -> Self {
+        Self {
+            chunks_deleted: Default::default(),
+            deleted_per_doc: Default::default(),
+            documents_deleted: Default::default(),
+            index_id: Default::default(),
+        }
+    }
+}
+///`ChunkResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "chunk_id": {
+///      "type": "integer"
+///    },
+///    "chunk_index": {
+///      "type": "integer"
+///    },
+///    "document_id": {
+///      "type": "integer"
+///    },
+///    "end": {
+///      "description": "End byte offset in the original document.",
+///      "type": "integer"
+///    },
+///    "start": {
+///      "description": "Start byte offset in the original document.",
+///      "type": "integer"
+///    },
+///    "text": {
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct ChunkResponse {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub chunk_id: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub chunk_index: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub document_id: ::std::option::Option<i64>,
+    ///End byte offset in the original document.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub end: ::std::option::Option<i64>,
+    ///Start byte offset in the original document.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub start: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub text: ::std::option::Option<::std::string::String>,
+}
+impl ::std::convert::From<&ChunkResponse> for ChunkResponse {
+    fn from(value: &ChunkResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for ChunkResponse {
+    fn default() -> Self {
+        Self {
+            chunk_id: Default::default(),
+            chunk_index: Default::default(),
+            document_id: Default::default(),
+            end: Default::default(),
+            start: Default::default(),
+            text: Default::default(),
+        }
+    }
+}
+///`ClearPendingResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "index_id": {
+///      "type": "string"
+///    },
+///    "message": {
+///      "type": "string"
+///    },
+///    "status": {
+///      "type": "string",
+///      "enum": [
+///        "cleared"
+///      ]
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct ClearPendingResponse {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub index_id: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub message: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub status: ::std::option::Option<ClearPendingResponseStatus>,
+}
+impl ::std::convert::From<&ClearPendingResponse> for ClearPendingResponse {
+    fn from(value: &ClearPendingResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for ClearPendingResponse {
+    fn default() -> Self {
+        Self {
+            index_id: Default::default(),
+            message: Default::default(),
+            status: Default::default(),
+        }
+    }
+}
+///`ClearPendingResponseStatus`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "string",
+///  "enum": [
+///    "cleared"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum ClearPendingResponseStatus {
+    #[serde(rename = "cleared")]
+    Cleared,
+}
+impl ::std::convert::From<&Self> for ClearPendingResponseStatus {
+    fn from(value: &ClearPendingResponseStatus) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for ClearPendingResponseStatus {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Cleared => f.write_str("cleared"),
+        }
+    }
+}
+impl ::std::str::FromStr for ClearPendingResponseStatus {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "cleared" => Ok(Self::Cleared),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for ClearPendingResponseStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for ClearPendingResponseStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for ClearPendingResponseStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+///`ClearResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "index_id": {
+///      "type": "string"
+///    },
+///    "message": {
+///      "type": "string"
+///    },
+///    "status": {
+///      "type": "string",
+///      "enum": [
+///        "cleared"
+///      ]
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct ClearResponse {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub index_id: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub message: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub status: ::std::option::Option<ClearResponseStatus>,
+}
+impl ::std::convert::From<&ClearResponse> for ClearResponse {
+    fn from(value: &ClearResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for ClearResponse {
+    fn default() -> Self {
+        Self {
+            index_id: Default::default(),
+            message: Default::default(),
+            status: Default::default(),
+        }
+    }
+}
+///`ClearResponseStatus`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "string",
+///  "enum": [
+///    "cleared"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum ClearResponseStatus {
+    #[serde(rename = "cleared")]
+    Cleared,
+}
+impl ::std::convert::From<&Self> for ClearResponseStatus {
+    fn from(value: &ClearResponseStatus) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for ClearResponseStatus {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Cleared => f.write_str("cleared"),
+        }
+    }
+}
+impl ::std::str::FromStr for ClearResponseStatus {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "cleared" => Ok(Self::Cleared),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for ClearResponseStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for ClearResponseStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for ClearResponseStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+///`ClusterHealthResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "alive_nodes": {
+///      "type": "integer"
+///    },
+///    "cluster_size": {
+///      "type": "integer"
+///    },
+///    "raft_has_leader": {
+///      "type": "boolean"
+///    },
+///    "status": {
+///      "type": "string",
+///      "enum": [
+///        "ok",
+///        "degraded",
+///        "unhealthy"
+///      ]
+///    },
+///    "under_replicated_shards": {
+///      "type": "integer"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct ClusterHealthResponse {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub alive_nodes: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub cluster_size: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub raft_has_leader: ::std::option::Option<bool>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub status: ::std::option::Option<ClusterHealthResponseStatus>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub under_replicated_shards: ::std::option::Option<i64>,
+}
+impl ::std::convert::From<&ClusterHealthResponse> for ClusterHealthResponse {
+    fn from(value: &ClusterHealthResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for ClusterHealthResponse {
+    fn default() -> Self {
+        Self {
+            alive_nodes: Default::default(),
+            cluster_size: Default::default(),
+            raft_has_leader: Default::default(),
+            status: Default::default(),
+            under_replicated_shards: Default::default(),
+        }
+    }
+}
+///`ClusterHealthResponseStatus`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "string",
+///  "enum": [
+///    "ok",
+///    "degraded",
+///    "unhealthy"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum ClusterHealthResponseStatus {
+    #[serde(rename = "ok")]
+    Ok,
+    #[serde(rename = "degraded")]
+    Degraded,
+    #[serde(rename = "unhealthy")]
+    Unhealthy,
+}
+impl ::std::convert::From<&Self> for ClusterHealthResponseStatus {
+    fn from(value: &ClusterHealthResponseStatus) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for ClusterHealthResponseStatus {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Ok => f.write_str("ok"),
+            Self::Degraded => f.write_str("degraded"),
+            Self::Unhealthy => f.write_str("unhealthy"),
+        }
+    }
+}
+impl ::std::str::FromStr for ClusterHealthResponseStatus {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "ok" => Ok(Self::Ok),
+            "degraded" => Ok(Self::Degraded),
+            "unhealthy" => Ok(Self::Unhealthy),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for ClusterHealthResponseStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for ClusterHealthResponseStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for ClusterHealthResponseStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+///`ClusterNodeView`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "addr": {
+///      "type": "string"
+///    },
+///    "id": {
+///      "type": "string"
+///    },
+///    "last_seen": {
+///      "type": "string",
+///      "format": "date-time"
+///    },
+///    "state": {
+///      "type": "string",
+///      "enum": [
+///        "alive",
+///        "suspect",
+///        "dead"
+///      ]
+///    },
+///    "zone": {
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct ClusterNodeView {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub addr: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub id: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub last_seen: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub state: ::std::option::Option<ClusterNodeViewState>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub zone: ::std::option::Option<::std::string::String>,
+}
+impl ::std::convert::From<&ClusterNodeView> for ClusterNodeView {
+    fn from(value: &ClusterNodeView) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for ClusterNodeView {
+    fn default() -> Self {
+        Self {
+            addr: Default::default(),
+            id: Default::default(),
+            last_seen: Default::default(),
+            state: Default::default(),
+            zone: Default::default(),
+        }
+    }
+}
+///`ClusterNodeViewState`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "string",
+///  "enum": [
+///    "alive",
+///    "suspect",
+///    "dead"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum ClusterNodeViewState {
+    #[serde(rename = "alive")]
+    Alive,
+    #[serde(rename = "suspect")]
+    Suspect,
+    #[serde(rename = "dead")]
+    Dead,
+}
+impl ::std::convert::From<&Self> for ClusterNodeViewState {
+    fn from(value: &ClusterNodeViewState) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for ClusterNodeViewState {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Alive => f.write_str("alive"),
+            Self::Suspect => f.write_str("suspect"),
+            Self::Dead => f.write_str("dead"),
+        }
+    }
+}
+impl ::std::str::FromStr for ClusterNodeViewState {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "alive" => Ok(Self::Alive),
+            "suspect" => Ok(Self::Suspect),
+            "dead" => Ok(Self::Dead),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for ClusterNodeViewState {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for ClusterNodeViewState {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for ClusterNodeViewState {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+///`ClusterShardView`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "id": {
+///      "type": "string"
+///    },
+///    "primary": {
+///      "type": "string"
+///    },
+///    "replicas": {
+///      "type": "array",
+///      "items": {
+///        "type": "string"
+///      }
+///    },
+///    "zone_placement": {
+///      "type": "object",
+///      "additionalProperties": {
+///        "type": "string"
+///      }
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct ClusterShardView {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub id: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub primary: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub replicas: ::std::vec::Vec<::std::string::String>,
+    #[serde(
+        default,
+        skip_serializing_if = ":: std :: collections :: HashMap::is_empty"
+    )]
+    pub zone_placement: ::std::collections::HashMap<::std::string::String, ::std::string::String>,
+}
+impl ::std::convert::From<&ClusterShardView> for ClusterShardView {
+    fn from(value: &ClusterShardView) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for ClusterShardView {
+    fn default() -> Self {
+        Self {
+            id: Default::default(),
+            primary: Default::default(),
+            replicas: Default::default(),
+            zone_placement: Default::default(),
+        }
+    }
+}
+///`CompactAllResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "message": {
+///      "type": "string"
+///    },
+///    "queued": {
+///      "description": "IDs of indexes newly scheduled by this request.",
+///      "type": "array",
+///      "items": {
+///        "type": "string"
+///      }
+///    },
+///    "queued_count": {
+///      "type": "integer"
+///    },
+///    "skipped": {
+///      "description": "Indexes already queued or in flight, skipped rather than re-queued.",
+///      "type": "array",
+///      "items": {
+///        "$ref": "#/definitions/CompactAllSkipped"
+///      }
+///    },
+///    "skipped_count": {
+///      "type": "integer"
+///    },
+///    "tenant_id": {
+///      "type": "string"
+///    },
+///    "total_indexes": {
+///      "type": "integer"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct CompactAllResponse {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub message: ::std::option::Option<::std::string::String>,
+    ///IDs of indexes newly scheduled by this request.
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub queued: ::std::vec::Vec<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub queued_count: ::std::option::Option<i64>,
+    ///Indexes already queued or in flight, skipped rather than re-queued.
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub skipped: ::std::vec::Vec<CompactAllSkipped>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub skipped_count: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub tenant_id: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub total_indexes: ::std::option::Option<i64>,
+}
+impl ::std::convert::From<&CompactAllResponse> for CompactAllResponse {
+    fn from(value: &CompactAllResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for CompactAllResponse {
+    fn default() -> Self {
+        Self {
+            message: Default::default(),
+            queued: Default::default(),
+            queued_count: Default::default(),
+            skipped: Default::default(),
+            skipped_count: Default::default(),
+            tenant_id: Default::default(),
+            total_indexes: Default::default(),
+        }
+    }
+}
+///`CompactAllSkipped`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "index_id": {
+///      "type": "string"
+///    },
+///    "reason": {
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct CompactAllSkipped {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub index_id: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub reason: ::std::option::Option<::std::string::String>,
+}
+impl ::std::convert::From<&CompactAllSkipped> for CompactAllSkipped {
+    fn from(value: &CompactAllSkipped) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for CompactAllSkipped {
+    fn default() -> Self {
+        Self {
+            index_id: Default::default(),
+            reason: Default::default(),
+        }
+    }
+}
+///`CompactResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "index_id": {
+///      "type": "string"
+///    },
+///    "message": {
+///      "type": "string"
+///    },
+///    "status": {
+///      "description": "Always `compacting`, never `compacted`: compaction runs in the\nbackground and nothing has been merged when this returns. Track\ncompletion via GET /v1/jobs.\n",
+///      "type": "string",
+///      "enum": [
+///        "compacting"
+///      ]
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct CompactResponse {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub index_id: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub message: ::std::option::Option<::std::string::String>,
+    /// Always `compacting`, never `compacted`: compaction runs in the
+    /// background and nothing has been merged when this returns. Track
+    /// completion via GET /v1/jobs.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub status: ::std::option::Option<CompactResponseStatus>,
+}
+impl ::std::convert::From<&CompactResponse> for CompactResponse {
+    fn from(value: &CompactResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for CompactResponse {
+    fn default() -> Self {
+        Self {
+            index_id: Default::default(),
+            message: Default::default(),
+            status: Default::default(),
+        }
+    }
+}
+/// Always `compacting`, never `compacted`: compaction runs in the
+/// background and nothing has been merged when this returns. Track
+/// completion via GET /v1/jobs.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "Always `compacting`, never `compacted`: compaction runs in the\nbackground and nothing has been merged when this returns. Track\ncompletion via GET /v1/jobs.\n",
+///  "type": "string",
+///  "enum": [
+///    "compacting"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum CompactResponseStatus {
+    #[serde(rename = "compacting")]
+    Compacting,
+}
+impl ::std::convert::From<&Self> for CompactResponseStatus {
+    fn from(value: &CompactResponseStatus) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for CompactResponseStatus {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Compacting => f.write_str("compacting"),
+        }
+    }
+}
+impl ::std::str::FromStr for CompactResponseStatus {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "compacting" => Ok(Self::Compacting),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for CompactResponseStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for CompactResponseStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for CompactResponseStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+/// On-disk compression mode for index embeddings. Determines how
+/// compaction persists per-vector data and consequently the storage
+/// footprint and search-time behavior.
+///
+/// - `scalar`: scalar-quantized codes.
+/// - `binary`: binary-quantized codes.
+/// - `pq`: product-quantized codes.
+/// - `recompute`: recomputes embeddings from stored chunk text.
+///
+/// The internal legacy `none` mode is not selectable through this API.
+///
+/// Empty string defers to the server's `--default-compression` flag
+/// (default: `recompute`).
+///
+/// See `docs/COMPRESSION.md` for trade-offs, scale-dependent storage
+/// math, and the migration playbook.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "On-disk compression mode for index embeddings. Determines how\ncompaction persists per-vector data and consequently the storage\nfootprint and search-time behavior.\n\n- `scalar`: scalar-quantized codes.\n- `binary`: binary-quantized codes.\n- `pq`: product-quantized codes.\n- `recompute`: recomputes embeddings from stored chunk text.\n\nThe internal legacy `none` mode is not selectable through this API.\n\nEmpty string defers to the server's `--default-compression` flag\n(default: `recompute`).\n\nSee `docs/COMPRESSION.md` for trade-offs, scale-dependent storage\nmath, and the migration playbook.\n",
+///  "type": "string",
+///  "enum": [
+///    "",
+///    "scalar",
+///    "binary",
+///    "pq",
+///    "recompute"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum Compression {
+    #[serde(rename = "")]
+    X,
+    #[serde(rename = "scalar")]
+    Scalar,
+    #[serde(rename = "binary")]
+    Binary,
+    #[serde(rename = "pq")]
+    Pq,
+    #[serde(rename = "recompute")]
+    Recompute,
+}
+impl ::std::convert::From<&Self> for Compression {
+    fn from(value: &Compression) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for Compression {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::X => f.write_str(""),
+            Self::Scalar => f.write_str("scalar"),
+            Self::Binary => f.write_str("binary"),
+            Self::Pq => f.write_str("pq"),
+            Self::Recompute => f.write_str("recompute"),
+        }
+    }
+}
+impl ::std::str::FromStr for Compression {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "" => Ok(Self::X),
+            "scalar" => Ok(Self::Scalar),
+            "binary" => Ok(Self::Binary),
+            "pq" => Ok(Self::Pq),
+            "recompute" => Ok(Self::Recompute),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for Compression {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for Compression {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for Compression {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+///`CreateApiKeyRequest`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "required": [
+///    "name",
+///    "user_id"
+///  ],
+///  "properties": {
+///    "name": {
+///      "description": "Human-readable label stored alongside the key.",
+///      "type": "string"
+///    },
+///    "user_id": {
+///      "description": "Owning user ID. Must already exist inside the tenant.",
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct CreateApiKeyRequest {
+    ///Human-readable label stored alongside the key.
+    pub name: ::std::string::String,
+    ///Owning user ID. Must already exist inside the tenant.
+    pub user_id: ::std::string::String,
+}
+impl ::std::convert::From<&CreateApiKeyRequest> for CreateApiKeyRequest {
+    fn from(value: &CreateApiKeyRequest) -> Self {
+        value.clone()
+    }
+}
+///`CreateApiKeyResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "required": [
+///    "created_at",
+///    "id",
+///    "name",
+///    "plaintext",
+///    "user_id"
+///  ],
+///  "properties": {
+///    "created_at": {
+///      "type": "string",
+///      "format": "date-time"
+///    },
+///    "id": {
+///      "description": "Stable key identifier (e.g. `k_abc123`).",
+///      "type": "string"
+///    },
+///    "name": {
+///      "type": "string"
+///    },
+///    "plaintext": {
+///      "description": "The plaintext API token. RETURNED EXACTLY ONCE. The server\nstores only the argon2id hash; losing this value requires\nrotating the key.\n",
+///      "type": "string"
+///    },
+///    "user_id": {
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct CreateApiKeyResponse {
+    pub created_at: ::chrono::DateTime<::chrono::offset::Utc>,
+    ///Stable key identifier (e.g. `k_abc123`).
+    pub id: ::std::string::String,
+    pub name: ::std::string::String,
+    /// The plaintext API token. RETURNED EXACTLY ONCE. The server
+    /// stores only the argon2id hash; losing this value requires
+    /// rotating the key.
+    pub plaintext: ::std::string::String,
+    pub user_id: ::std::string::String,
+}
+impl ::std::convert::From<&CreateApiKeyResponse> for CreateApiKeyResponse {
+    fn from(value: &CreateApiKeyResponse) -> Self {
+        value.clone()
+    }
+}
+///`CreateBackupResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "backup_id": {
+///      "type": "string"
+///    },
+///    "manifest": {
+///      "$ref": "#/definitions/BackupManifest"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct CreateBackupResponse {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub backup_id: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub manifest: ::std::option::Option<BackupManifest>,
+}
+impl ::std::convert::From<&CreateBackupResponse> for CreateBackupResponse {
+    fn from(value: &CreateBackupResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for CreateBackupResponse {
+    fn default() -> Self {
+        Self {
+            backup_id: Default::default(),
+            manifest: Default::default(),
+        }
+    }
+}
+///`CreateIndexRequest`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "required": [
+///    "name"
+///  ],
+///  "properties": {
+///    "approximate": {
+///      "description": "If true, skip the exact rerank step during PQ-mode search\n(TwoLevelSearcher.RerankRatio = 0). Recall drops ~1-2%;\nlatency drops 10-50x on the rerank-bound path. No-op for\nnon-PQ compression modes (`recompute`, `none`, `scalar`,\n`binary`) — those have no rerank step to skip. Defaults to\nfalse. See `docs/COMPRESSION.md` § \"Approximate-only mode\".\n",
+///      "type": "boolean"
+///    },
+///    "compression": {
+///      "description": "Compression mode for the new index. Optional; when omitted the\nserver's `--default-compression` value is used. Once set,\ncontrols the on-disk format produced by every subsequent\ncompaction. To change mode after creation use the offline\n`graphann recompact` CLI tool.\n",
+///      "$ref": "#/definitions/Compression"
+///    },
+///    "description": {
+///      "description": "Optional description.",
+///      "type": "string"
+///    },
+///    "id": {
+///      "description": "Optional custom index ID for deterministic creation (idempotent).",
+///      "type": "string"
+///    },
+///    "name": {
+///      "description": "Human-readable index name.",
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct CreateIndexRequest {
+    /// If true, skip the exact rerank step during PQ-mode search
+    /// (TwoLevelSearcher.RerankRatio = 0). Recall drops ~1-2%;
+    /// latency drops 10-50x on the rerank-bound path. No-op for
+    /// non-PQ compression modes (`recompute`, `none`, `scalar`,
+    /// `binary`) — those have no rerank step to skip. Defaults to
+    /// false. See `docs/COMPRESSION.md` § "Approximate-only mode".
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub approximate: ::std::option::Option<bool>,
+    /// Compression mode for the new index. Optional; when omitted the
+    /// server's `--default-compression` value is used. Once set,
+    /// controls the on-disk format produced by every subsequent
+    /// compaction. To change mode after creation use the offline
+    /// `graphann recompact` CLI tool.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub compression: ::std::option::Option<Compression>,
+    ///Optional description.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub description: ::std::option::Option<::std::string::String>,
+    ///Optional custom index ID for deterministic creation (idempotent).
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub id: ::std::option::Option<::std::string::String>,
+    ///Human-readable index name.
+    pub name: ::std::string::String,
+}
+impl ::std::convert::From<&CreateIndexRequest> for CreateIndexRequest {
+    fn from(value: &CreateIndexRequest) -> Self {
+        value.clone()
+    }
+}
+///`CreateTenantRequest`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "required": [
+///    "name"
+///  ],
+///  "properties": {
+///    "id": {
+///      "description": "Optional custom tenant ID for deterministic creation (idempotent).",
+///      "type": "string"
+///    },
+///    "name": {
+///      "description": "Human-readable tenant name.",
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct CreateTenantRequest {
+    ///Optional custom tenant ID for deterministic creation (idempotent).
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub id: ::std::option::Option<::std::string::String>,
+    ///Human-readable tenant name.
+    pub name: ::std::string::String,
+}
+impl ::std::convert::From<&CreateTenantRequest> for CreateTenantRequest {
+    fn from(value: &CreateTenantRequest) -> Self {
+        value.clone()
+    }
+}
+///`DeleteBackupResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "status": {
+///      "type": "string",
+///      "enum": [
+///        "deleted"
+///      ]
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct DeleteBackupResponse {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub status: ::std::option::Option<DeleteBackupResponseStatus>,
+}
+impl ::std::convert::From<&DeleteBackupResponse> for DeleteBackupResponse {
+    fn from(value: &DeleteBackupResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for DeleteBackupResponse {
+    fn default() -> Self {
+        Self {
+            status: Default::default(),
+        }
+    }
+}
+///`DeleteBackupResponseStatus`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "string",
+///  "enum": [
+///    "deleted"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum DeleteBackupResponseStatus {
+    #[serde(rename = "deleted")]
+    Deleted,
+}
+impl ::std::convert::From<&Self> for DeleteBackupResponseStatus {
+    fn from(value: &DeleteBackupResponseStatus) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for DeleteBackupResponseStatus {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Deleted => f.write_str("deleted"),
+        }
+    }
+}
+impl ::std::str::FromStr for DeleteBackupResponseStatus {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "deleted" => Ok(Self::Deleted),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for DeleteBackupResponseStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for DeleteBackupResponseStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for DeleteBackupResponseStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+///`DeleteChunksRequest`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "required": [
+///    "chunk_ids"
+///  ],
+///  "properties": {
+///    "chunk_ids": {
+///      "type": "array",
+///      "items": {
+///        "type": "integer"
+///      },
+///      "minItems": 1
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct DeleteChunksRequest {
+    pub chunk_ids: ::std::vec::Vec<i64>,
+}
+impl ::std::convert::From<&DeleteChunksRequest> for DeleteChunksRequest {
+    fn from(value: &DeleteChunksRequest) -> Self {
+        value.clone()
+    }
+}
+///`DeleteChunksResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "deleted": {
+///      "type": "integer"
+///    },
+///    "index_id": {
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct DeleteChunksResponse {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub deleted: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub index_id: ::std::option::Option<::std::string::String>,
+}
+impl ::std::convert::From<&DeleteChunksResponse> for DeleteChunksResponse {
+    fn from(value: &DeleteChunksResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for DeleteChunksResponse {
+    fn default() -> Self {
+        Self {
+            deleted: Default::default(),
+            index_id: Default::default(),
+        }
+    }
+}
+///`DeleteDocumentResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "deleted_chunks": {
+///      "type": "integer"
+///    },
+///    "document_id": {
+///      "type": "integer"
+///    },
+///    "index_id": {
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct DeleteDocumentResponse {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub deleted_chunks: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub document_id: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub index_id: ::std::option::Option<::std::string::String>,
+}
+impl ::std::convert::From<&DeleteDocumentResponse> for DeleteDocumentResponse {
+    fn from(value: &DeleteDocumentResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for DeleteDocumentResponse {
+    fn default() -> Self {
+        Self {
+            deleted_chunks: Default::default(),
+            document_id: Default::default(),
+            index_id: Default::default(),
+        }
+    }
+}
+///`DeleteTenantResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "deleted": {
+///      "type": "boolean",
+///      "enum": [
+///        true
+///      ]
+///    },
+///    "name": {
+///      "type": "string"
+///    },
+///    "tenant_id": {
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct DeleteTenantResponse {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub deleted: ::std::option::Option<bool>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub name: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub tenant_id: ::std::option::Option<::std::string::String>,
+}
+impl ::std::convert::From<&DeleteTenantResponse> for DeleteTenantResponse {
+    fn from(value: &DeleteTenantResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for DeleteTenantResponse {
+    fn default() -> Self {
+        Self {
+            deleted: Default::default(),
+            name: Default::default(),
+            tenant_id: Default::default(),
+        }
+    }
+}
+/// A document to add to an index. The text content can be supplied in
+/// either `text` or `content` -- `content` is an alias for `text`.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "A document to add to an index. The text content can be supplied in\neither `text` or `content` -- `content` is an alias for `text`.\n",
+///  "type": "object",
+///  "properties": {
+///    "commit_sha": {
+///      "description": "Git commit SHA.",
+///      "type": "string"
+///    },
+///    "content": {
+///      "description": "Alias for `text`. If both are provided, `text` takes precedence.",
+///      "type": "string"
+///    },
+///    "expires_at": {
+///      "description": "Optional RFC3339 timestamp after which this document's\nchunks are hidden from search and eligible for GC. Absent\nmeans never.\n",
+///      "type": "string",
+///      "format": "date-time"
+///    },
+///    "file_path": {
+///      "description": "File path within the repository.",
+///      "type": "string"
+///    },
+///    "id": {
+///      "description": "Optional custom document ID.",
+///      "type": "string"
+///    },
+///    "metadata": {
+///      "description": "Arbitrary metadata attached to the document."
+///    },
+///    "repo_id": {
+///      "description": "Repository ID for RBAC filtering.",
+///      "type": "string"
+///    },
+///    "text": {
+///      "description": "Document text content.",
+///      "type": "string"
+///    },
+///    "upsert": {
+///      "description": "When true, existing chunks with the same external ID are\ndeleted before this document is queued, making ingest\nidempotent by key. Replaces the semantic\nDeleteByQuery-then-Import pattern for clients that want\nreplace-on-reimport semantics.\n",
+///      "type": "boolean"
+///    },
+///    "vector": {
+///      "description": "Optional precomputed embedding. When every document in the\nrequest carries a vector, ingest skips internal embedding\nand inserts the vectors directly.\n",
+///      "type": "array",
+///      "items": {
+///        "type": "number",
+///        "format": "float"
+///      }
+///    },
+///    "vector_b64": {
+///      "description": "The same embedding as `vector`, base64-encoded little-endian\nfloat32 (numpy `astype('<f4').tobytes()` /\n`binary.LittleEndian`). An alternative to `vector` for bulk\nloads that is cheaper to decode. Set one or the other, never\nboth.\n",
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct Document {
+    ///Git commit SHA.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub commit_sha: ::std::option::Option<::std::string::String>,
+    ///Alias for `text`. If both are provided, `text` takes precedence.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub content: ::std::option::Option<::std::string::String>,
+    /// Optional RFC3339 timestamp after which this document's
+    /// chunks are hidden from search and eligible for GC. Absent
+    /// means never.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub expires_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+    ///File path within the repository.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub file_path: ::std::option::Option<::std::string::String>,
+    ///Optional custom document ID.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub id: ::std::option::Option<::std::string::String>,
+    ///Arbitrary metadata attached to the document.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub metadata: ::std::option::Option<::serde_json::Value>,
+    ///Repository ID for RBAC filtering.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub repo_id: ::std::option::Option<::std::string::String>,
+    ///Document text content.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub text: ::std::option::Option<::std::string::String>,
+    /// When true, existing chunks with the same external ID are
+    /// deleted before this document is queued, making ingest
+    /// idempotent by key. Replaces the semantic
+    /// DeleteByQuery-then-Import pattern for clients that want
+    /// replace-on-reimport semantics.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub upsert: ::std::option::Option<bool>,
+    /// Optional precomputed embedding. When every document in the
+    /// request carries a vector, ingest skips internal embedding
+    /// and inserts the vectors directly.
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub vector: ::std::vec::Vec<f32>,
+    /// The same embedding as `vector`, base64-encoded little-endian
+    /// float32 (numpy `astype('<f4').tobytes()` /
+    /// `binary.LittleEndian`). An alternative to `vector` for bulk
+    /// loads that is cheaper to decode. Set one or the other, never
+    /// both.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub vector_b64: ::std::option::Option<::std::string::String>,
+}
+impl ::std::convert::From<&Document> for Document {
+    fn from(value: &Document) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for Document {
+    fn default() -> Self {
+        Self {
+            commit_sha: Default::default(),
+            content: Default::default(),
+            expires_at: Default::default(),
+            file_path: Default::default(),
+            id: Default::default(),
+            metadata: Default::default(),
+            repo_id: Default::default(),
+            text: Default::default(),
+            upsert: Default::default(),
+            vector: Default::default(),
+            vector_b64: Default::default(),
+        }
+    }
+}
+///`EmbedSpaceAdminResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "counts": {
+///      "description": "Count of indexes per state. Always has all six\nEmbedSpaceState keys present, even at zero, so callers can\ndistinguish \"no indexes in this state\" from \"this state\ndoesn't exist\". sum(counts.values()) == len(indexes).\n",
+///      "type": "object",
+///      "additionalProperties": {
+///        "type": "integer"
+///      }
+///    },
+///    "indexes": {
+///      "type": "array",
+///      "items": {
+///        "$ref": "#/definitions/EmbedSpaceIndexRow"
+///      }
+///    },
+///    "policy": {
+///      "description": "Fleet-level mismatch policy resolved from\nGRAPHANN_EMBEDDER_MISMATCH_POLICY. Global only -- per-index\nallow-list overrides are visible on each index's own status\nendpoint, not here.\n",
+///      "type": "string",
+///      "enum": [
+///        "warn",
+///        "refuse_search",
+///        "refuse_open"
+///      ]
+///    },
+///    "server_dimension": {
+///      "type": "integer"
+///    },
+///    "server_embed_fingerprint": {
+///      "type": "string"
+///    },
+///    "server_model": {
+///      "description": "Model name of the process-wide serving embedder.",
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct EmbedSpaceAdminResponse {
+    /// Count of indexes per state. Always has all six
+    /// EmbedSpaceState keys present, even at zero, so callers can
+    /// distinguish "no indexes in this state" from "this state
+    /// doesn't exist". sum(counts.values()) == len(indexes).
+    #[serde(
+        default,
+        skip_serializing_if = ":: std :: collections :: HashMap::is_empty"
+    )]
+    pub counts: ::std::collections::HashMap<::std::string::String, i64>,
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub indexes: ::std::vec::Vec<EmbedSpaceIndexRow>,
+    /// Fleet-level mismatch policy resolved from
+    /// GRAPHANN_EMBEDDER_MISMATCH_POLICY. Global only -- per-index
+    /// allow-list overrides are visible on each index's own status
+    /// endpoint, not here.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub policy: ::std::option::Option<EmbedSpaceAdminResponsePolicy>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub server_dimension: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub server_embed_fingerprint: ::std::option::Option<::std::string::String>,
+    ///Model name of the process-wide serving embedder.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub server_model: ::std::option::Option<::std::string::String>,
+}
+impl ::std::convert::From<&EmbedSpaceAdminResponse> for EmbedSpaceAdminResponse {
+    fn from(value: &EmbedSpaceAdminResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for EmbedSpaceAdminResponse {
+    fn default() -> Self {
+        Self {
+            counts: Default::default(),
+            indexes: Default::default(),
+            policy: Default::default(),
+            server_dimension: Default::default(),
+            server_embed_fingerprint: Default::default(),
+            server_model: Default::default(),
+        }
+    }
+}
+/// Fleet-level mismatch policy resolved from
+/// GRAPHANN_EMBEDDER_MISMATCH_POLICY. Global only -- per-index
+/// allow-list overrides are visible on each index's own status
+/// endpoint, not here.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "Fleet-level mismatch policy resolved from\nGRAPHANN_EMBEDDER_MISMATCH_POLICY. Global only -- per-index\nallow-list overrides are visible on each index's own status\nendpoint, not here.\n",
+///  "type": "string",
+///  "enum": [
+///    "warn",
+///    "refuse_search",
+///    "refuse_open"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum EmbedSpaceAdminResponsePolicy {
+    #[serde(rename = "warn")]
+    Warn,
+    #[serde(rename = "refuse_search")]
+    RefuseSearch,
+    #[serde(rename = "refuse_open")]
+    RefuseOpen,
+}
+impl ::std::convert::From<&Self> for EmbedSpaceAdminResponsePolicy {
+    fn from(value: &EmbedSpaceAdminResponsePolicy) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for EmbedSpaceAdminResponsePolicy {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Warn => f.write_str("warn"),
+            Self::RefuseSearch => f.write_str("refuse_search"),
+            Self::RefuseOpen => f.write_str("refuse_open"),
+        }
+    }
+}
+impl ::std::str::FromStr for EmbedSpaceAdminResponsePolicy {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "warn" => Ok(Self::Warn),
+            "refuse_search" => Ok(Self::RefuseSearch),
+            "refuse_open" => Ok(Self::RefuseOpen),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for EmbedSpaceAdminResponsePolicy {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for EmbedSpaceAdminResponsePolicy {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for EmbedSpaceAdminResponsePolicy {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+///`EmbedSpaceIndexRow`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "checked_at": {
+///      "description": "When this row's state was last resolved. Absent if never checked.",
+///      "type": "string",
+///      "format": "date-time"
+///    },
+///    "detail": {
+///      "type": "string"
+///    },
+///    "embed_fingerprint": {
+///      "description": "The index's own stored embedding fingerprint.",
+///      "type": "string"
+///    },
+///    "index_id": {
+///      "type": "string"
+///    },
+///    "loaded": {
+///      "description": "Whether this index is currently resident in memory (vs. classified by peeking its on-disk header).",
+///      "type": "boolean"
+///    },
+///    "state": {
+///      "type": "string",
+///      "enum": [
+///        "unknown",
+///        "verified",
+///        "mismatch",
+///        "external_unverified",
+///        "external_agree",
+///        "external_diverged"
+///      ]
+///    },
+///    "tenant_id": {
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct EmbedSpaceIndexRow {
+    ///When this row's state was last resolved. Absent if never checked.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub checked_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub detail: ::std::option::Option<::std::string::String>,
+    ///The index's own stored embedding fingerprint.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub embed_fingerprint: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub index_id: ::std::option::Option<::std::string::String>,
+    ///Whether this index is currently resident in memory (vs. classified by peeking its on-disk header).
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub loaded: ::std::option::Option<bool>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub state: ::std::option::Option<EmbedSpaceIndexRowState>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub tenant_id: ::std::option::Option<::std::string::String>,
+}
+impl ::std::convert::From<&EmbedSpaceIndexRow> for EmbedSpaceIndexRow {
+    fn from(value: &EmbedSpaceIndexRow) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for EmbedSpaceIndexRow {
+    fn default() -> Self {
+        Self {
+            checked_at: Default::default(),
+            detail: Default::default(),
+            embed_fingerprint: Default::default(),
+            index_id: Default::default(),
+            loaded: Default::default(),
+            state: Default::default(),
+            tenant_id: Default::default(),
+        }
+    }
+}
+///`EmbedSpaceIndexRowState`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "string",
+///  "enum": [
+///    "unknown",
+///    "verified",
+///    "mismatch",
+///    "external_unverified",
+///    "external_agree",
+///    "external_diverged"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum EmbedSpaceIndexRowState {
+    #[serde(rename = "unknown")]
+    Unknown,
+    #[serde(rename = "verified")]
+    Verified,
+    #[serde(rename = "mismatch")]
+    Mismatch,
+    #[serde(rename = "external_unverified")]
+    ExternalUnverified,
+    #[serde(rename = "external_agree")]
+    ExternalAgree,
+    #[serde(rename = "external_diverged")]
+    ExternalDiverged,
+}
+impl ::std::convert::From<&Self> for EmbedSpaceIndexRowState {
+    fn from(value: &EmbedSpaceIndexRowState) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for EmbedSpaceIndexRowState {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Unknown => f.write_str("unknown"),
+            Self::Verified => f.write_str("verified"),
+            Self::Mismatch => f.write_str("mismatch"),
+            Self::ExternalUnverified => f.write_str("external_unverified"),
+            Self::ExternalAgree => f.write_str("external_agree"),
+            Self::ExternalDiverged => f.write_str("external_diverged"),
+        }
+    }
+}
+impl ::std::str::FromStr for EmbedSpaceIndexRowState {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "unknown" => Ok(Self::Unknown),
+            "verified" => Ok(Self::Verified),
+            "mismatch" => Ok(Self::Mismatch),
+            "external_unverified" => Ok(Self::ExternalUnverified),
+            "external_agree" => Ok(Self::ExternalAgree),
+            "external_diverged" => Ok(Self::ExternalDiverged),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for EmbedSpaceIndexRowState {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for EmbedSpaceIndexRowState {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for EmbedSpaceIndexRowState {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+///`ErrorEnvelope`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "required": [
+///    "error"
+///  ],
+///  "properties": {
+///    "error": {
+///      "$ref": "#/definitions/APIError"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct ErrorEnvelope {
+    pub error: ApiError,
+}
+impl ::std::convert::From<&ErrorEnvelope> for ErrorEnvelope {
+    fn from(value: &ErrorEnvelope) -> Self {
+        value.clone()
+    }
+}
+///`FlushIndexResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "flushed": {
+///      "type": "boolean",
+///      "enum": [
+///        true
+///      ]
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct FlushIndexResponse {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub flushed: ::std::option::Option<bool>,
+}
+impl ::std::convert::From<&FlushIndexResponse> for FlushIndexResponse {
+    fn from(value: &FlushIndexResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for FlushIndexResponse {
+    fn default() -> Self {
+        Self {
+            flushed: Default::default(),
+        }
+    }
+}
+/// Body of `POST /v1/tenants/{tenantID}/indexes/{indexID}/gc`, written by
+/// IncrementalHandlers.RunGC.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "Body of `POST /v1/tenants/{tenantID}/indexes/{indexID}/gc`, written by\nIncrementalHandlers.RunGC.\n",
+///  "type": "object",
+///  "required": [
+///    "deleted_count",
+///    "index_id"
+///  ],
+///  "properties": {
+///    "deleted_count": {
+///      "description": "Number of expired documents deleted by the sweep.",
+///      "type": "integer"
+///    },
+///    "index_id": {
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct GcResponse {
+    ///Number of expired documents deleted by the sweep.
+    pub deleted_count: i64,
+    pub index_id: ::std::string::String,
+}
+impl ::std::convert::From<&GcResponse> for GcResponse {
+    fn from(value: &GcResponse) -> Self {
+        value.clone()
+    }
+}
+/// One chunk of a retrieved document. NOT ChunkResponse: this carries
+/// `uuid` plus the RBAC/source fields and omits `document_id`, which the
+/// enclosing GetDocumentResponse states once.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "One chunk of a retrieved document. NOT ChunkResponse: this carries\n`uuid` plus the RBAC/source fields and omits `document_id`, which the\nenclosing GetDocumentResponse states once.\n",
+///  "type": "object",
+///  "properties": {
+///    "chunk_id": {
+///      "type": "integer"
+///    },
+///    "chunk_index": {
+///      "type": "integer"
+///    },
+///    "commit_sha": {
+///      "type": "string"
+///    },
+///    "end": {
+///      "description": "End byte offset in the original document.",
+///      "type": "integer"
+///    },
+///    "file_path": {
+///      "type": "string"
+///    },
+///    "repo_id": {
+///      "type": "string"
+///    },
+///    "start": {
+///      "description": "Start byte offset in the original document.",
+///      "type": "integer"
+///    },
+///    "text": {
+///      "type": "string"
+///    },
+///    "uuid": {
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct GetDocumentChunk {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub chunk_id: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub chunk_index: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub commit_sha: ::std::option::Option<::std::string::String>,
+    ///End byte offset in the original document.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub end: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub file_path: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub repo_id: ::std::option::Option<::std::string::String>,
+    ///Start byte offset in the original document.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub start: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub text: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub uuid: ::std::option::Option<::std::string::String>,
+}
+impl ::std::convert::From<&GetDocumentChunk> for GetDocumentChunk {
+    fn from(value: &GetDocumentChunk) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for GetDocumentChunk {
+    fn default() -> Self {
+        Self {
+            chunk_id: Default::default(),
+            chunk_index: Default::default(),
+            commit_sha: Default::default(),
+            end: Default::default(),
+            file_path: Default::default(),
+            repo_id: Default::default(),
+            start: Default::default(),
+            text: Default::default(),
+            uuid: Default::default(),
+        }
+    }
+}
+///Every non-deleted chunk of a document, ordered by chunk_index.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "Every non-deleted chunk of a document, ordered by chunk_index.",
+///  "type": "object",
+///  "properties": {
+///    "chunks": {
+///      "type": "array",
+///      "items": {
+///        "$ref": "#/definitions/GetDocumentChunk"
+///      }
+///    },
+///    "document_id": {
+///      "type": "integer"
+///    },
+///    "external_id": {
+///      "description": "Taken from the first chunk; every chunk of a document shares it.",
+///      "type": "string"
+///    },
+///    "index_id": {
+///      "type": "string"
+///    },
+///    "total_chunks": {
+///      "type": "integer"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct GetDocumentResponse {
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub chunks: ::std::vec::Vec<GetDocumentChunk>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub document_id: ::std::option::Option<i64>,
+    ///Taken from the first chunk; every chunk of a document shares it.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub external_id: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub index_id: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub total_chunks: ::std::option::Option<i64>,
+}
+impl ::std::convert::From<&GetDocumentResponse> for GetDocumentResponse {
+    fn from(value: &GetDocumentResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for GetDocumentResponse {
+    fn default() -> Self {
+        Self {
+            chunks: Default::default(),
+            document_id: Default::default(),
+            external_id: Default::default(),
+            index_id: Default::default(),
+            total_chunks: Default::default(),
+        }
+    }
+}
+///`HealthResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "status": {
+///      "type": "string",
+///      "enum": [
+///        "healthy"
+///      ]
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct HealthResponse {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub status: ::std::option::Option<HealthResponseStatus>,
+}
+impl ::std::convert::From<&HealthResponse> for HealthResponse {
+    fn from(value: &HealthResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for HealthResponse {
+    fn default() -> Self {
+        Self {
+            status: Default::default(),
+        }
+    }
+}
+///`HealthResponseStatus`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "string",
+///  "enum": [
+///    "healthy"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum HealthResponseStatus {
+    #[serde(rename = "healthy")]
+    Healthy,
+}
+impl ::std::convert::From<&Self> for HealthResponseStatus {
+    fn from(value: &HealthResponseStatus) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for HealthResponseStatus {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Healthy => f.write_str("healthy"),
+        }
+    }
+}
+impl ::std::str::FromStr for HealthResponseStatus {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "healthy" => Ok(Self::Healthy),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for HealthResponseStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for HealthResponseStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for HealthResponseStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+///`ImportDocumentsRequest`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "required": [
+///    "documents"
+///  ],
+///  "properties": {
+///    "documents": {
+///      "type": "array",
+///      "items": {
+///        "$ref": "#/definitions/Document"
+///      },
+///      "minItems": 1
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct ImportDocumentsRequest {
+    pub documents: ::std::vec::Vec<Document>,
+}
+impl ::std::convert::From<&ImportDocumentsRequest> for ImportDocumentsRequest {
+    fn from(value: &ImportDocumentsRequest) -> Self {
+        value.clone()
+    }
+}
+///`ImportDocumentsResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "document_ids": {
+///      "type": "array",
+///      "items": {
+///        "type": "integer"
+///      }
+///    },
+///    "imported": {
+///      "type": "integer"
+///    },
+///    "index_id": {
+///      "type": "string"
+///    },
+///    "message": {
+///      "type": "string"
+///    },
+///    "pending_total": {
+///      "type": "integer"
+///    },
+///    "status": {
+///      "type": "string",
+///      "enum": [
+///        "processing"
+///      ]
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct ImportDocumentsResponse {
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub document_ids: ::std::vec::Vec<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub imported: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub index_id: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub message: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub pending_total: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub status: ::std::option::Option<ImportDocumentsResponseStatus>,
+}
+impl ::std::convert::From<&ImportDocumentsResponse> for ImportDocumentsResponse {
+    fn from(value: &ImportDocumentsResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for ImportDocumentsResponse {
+    fn default() -> Self {
+        Self {
+            document_ids: Default::default(),
+            imported: Default::default(),
+            index_id: Default::default(),
+            message: Default::default(),
+            pending_total: Default::default(),
+            status: Default::default(),
+        }
+    }
+}
+///`ImportDocumentsResponseStatus`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "string",
+///  "enum": [
+///    "processing"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum ImportDocumentsResponseStatus {
+    #[serde(rename = "processing")]
+    Processing,
+}
+impl ::std::convert::From<&Self> for ImportDocumentsResponseStatus {
+    fn from(value: &ImportDocumentsResponseStatus) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for ImportDocumentsResponseStatus {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Processing => f.write_str("processing"),
+        }
+    }
+}
+impl ::std::str::FromStr for ImportDocumentsResponseStatus {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "processing" => Ok(Self::Processing),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for ImportDocumentsResponseStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for ImportDocumentsResponseStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for ImportDocumentsResponseStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+///Full index metadata as stored by the tenant manager.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "Full index metadata as stored by the tenant manager.",
+///  "type": "object",
+///  "properties": {
+///    "approximate": {
+///      "description": "True when this index is in approximate-only mode: PQ-mode search\nskips the exact rerank step. See `CreateIndexRequest.approximate`\nfor the full contract. Always false for non-PQ indexes.\n",
+///      "type": "boolean"
+///    },
+///    "compression": {
+///      "description": "Currently configured compression mode. Reflects the value set at\ncreation time (or the server default when the request omitted it).\nEmpty string indicates a legacy index that predates this field; it\nwill adopt the server default at the next compaction.\n",
+///      "$ref": "#/definitions/Compression"
+///    },
+///    "created_at": {
+///      "type": "string",
+///      "format": "date-time"
+///    },
+///    "created_by": {
+///      "description": "User ID of the index's creator, if known.",
+///      "type": "string"
+///    },
+///    "description": {
+///      "type": "string"
+///    },
+///    "dimension": {
+///      "type": "integer"
+///    },
+///    "embedding_api_key_env": {
+///      "description": "ENV VAR NAME holding the per-index embedding backend key, if set.",
+///      "type": "string"
+///    },
+///    "embedding_backend": {
+///      "description": "Per-index embedding backend override, if configured. Empty\nfor the default (process-wide embedder). See\n`UpdateIndexRequest.embedding_backend`.\n",
+///      "type": "string"
+///    },
+///    "embedding_dimension": {
+///      "description": "Expected output dimension for the per-index embedding override, if set.",
+///      "type": "integer"
+///    },
+///    "embedding_endpoint": {
+///      "description": "Per-index embedding backend base URL override, if set.",
+///      "type": "string"
+///    },
+///    "embedding_model": {
+///      "description": "Per-index embedding model identifier, if `embedding_backend` is set.",
+///      "type": "string"
+///    },
+///    "error": {
+///      "type": "string"
+///    },
+///    "id": {
+///      "type": "string"
+///    },
+///    "last_compacted_at": {
+///      "description": "Wall-clock time of the most recent successful compaction.\nAbsent when the index has never been compacted (either\ngenuinely fresh, or compacted before this field existed --\ncallers fall back to `created_at` in that case).\n",
+///      "type": "string",
+///      "format": "date-time"
+///    },
+///    "metadata": {
+///      "description": "Arbitrary operator-set key/value metadata for this index.",
+///      "type": "object",
+///      "additionalProperties": {
+///        "type": "string"
+///      }
+///    },
+///    "name": {
+///      "type": "string"
+///    },
+///    "num_chunks": {
+///      "type": "integer"
+///    },
+///    "num_docs": {
+///      "type": "integer"
+///    },
+///    "path": {
+///      "description": "On-disk directory the index is stored under.",
+///      "type": "string"
+///    },
+///    "status": {
+///      "type": "string",
+///      "enum": [
+///        "pending",
+///        "building",
+///        "ready",
+///        "error",
+///        "deleted"
+///      ]
+///    },
+///    "tenant_id": {
+///      "type": "string"
+///    },
+///    "updated_at": {
+///      "type": "string",
+///      "format": "date-time"
+///    },
+///    "vectors_external": {
+///      "description": "True once the index has ingested at least one client-supplied\n(precomputed) vector -- meaning the stored vectors/codes live\nin the CLIENT's embedding space, not the server embedder's.\nOnce set, compacted search paths rank candidates in the\nindex's own code space and never re-embed candidate texts for\nreranking.\n",
+///      "type": "boolean"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct IndexInfo {
+    /// True when this index is in approximate-only mode: PQ-mode search
+    /// skips the exact rerank step. See `CreateIndexRequest.approximate`
+    /// for the full contract. Always false for non-PQ indexes.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub approximate: ::std::option::Option<bool>,
+    /// Currently configured compression mode. Reflects the value set at
+    /// creation time (or the server default when the request omitted it).
+    /// Empty string indicates a legacy index that predates this field; it
+    /// will adopt the server default at the next compaction.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub compression: ::std::option::Option<Compression>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub created_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+    ///User ID of the index's creator, if known.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub created_by: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub description: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub dimension: ::std::option::Option<i64>,
+    ///ENV VAR NAME holding the per-index embedding backend key, if set.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub embedding_api_key_env: ::std::option::Option<::std::string::String>,
+    /// Per-index embedding backend override, if configured. Empty
+    /// for the default (process-wide embedder). See
+    /// `UpdateIndexRequest.embedding_backend`.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub embedding_backend: ::std::option::Option<::std::string::String>,
+    ///Expected output dimension for the per-index embedding override, if set.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub embedding_dimension: ::std::option::Option<i64>,
+    ///Per-index embedding backend base URL override, if set.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub embedding_endpoint: ::std::option::Option<::std::string::String>,
+    ///Per-index embedding model identifier, if `embedding_backend` is set.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub embedding_model: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub error: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub id: ::std::option::Option<::std::string::String>,
+    /// Wall-clock time of the most recent successful compaction.
+    /// Absent when the index has never been compacted (either
+    /// genuinely fresh, or compacted before this field existed --
+    /// callers fall back to `created_at` in that case).
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub last_compacted_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+    ///Arbitrary operator-set key/value metadata for this index.
+    #[serde(
+        default,
+        skip_serializing_if = ":: std :: collections :: HashMap::is_empty"
+    )]
+    pub metadata: ::std::collections::HashMap<::std::string::String, ::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub name: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub num_chunks: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub num_docs: ::std::option::Option<i64>,
+    ///On-disk directory the index is stored under.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub path: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub status: ::std::option::Option<IndexInfoStatus>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub tenant_id: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub updated_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+    /// True once the index has ingested at least one client-supplied
+    /// (precomputed) vector -- meaning the stored vectors/codes live
+    /// in the CLIENT's embedding space, not the server embedder's.
+    /// Once set, compacted search paths rank candidates in the
+    /// index's own code space and never re-embed candidate texts for
+    /// reranking.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub vectors_external: ::std::option::Option<bool>,
+}
+impl ::std::convert::From<&IndexInfo> for IndexInfo {
+    fn from(value: &IndexInfo) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for IndexInfo {
+    fn default() -> Self {
+        Self {
+            approximate: Default::default(),
+            compression: Default::default(),
+            created_at: Default::default(),
+            created_by: Default::default(),
+            description: Default::default(),
+            dimension: Default::default(),
+            embedding_api_key_env: Default::default(),
+            embedding_backend: Default::default(),
+            embedding_dimension: Default::default(),
+            embedding_endpoint: Default::default(),
+            embedding_model: Default::default(),
+            error: Default::default(),
+            id: Default::default(),
+            last_compacted_at: Default::default(),
+            metadata: Default::default(),
+            name: Default::default(),
+            num_chunks: Default::default(),
+            num_docs: Default::default(),
+            path: Default::default(),
+            status: Default::default(),
+            tenant_id: Default::default(),
+            updated_at: Default::default(),
+            vectors_external: Default::default(),
+        }
+    }
+}
+///`IndexInfoStatus`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "string",
+///  "enum": [
+///    "pending",
+///    "building",
+///    "ready",
+///    "error",
+///    "deleted"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum IndexInfoStatus {
+    #[serde(rename = "pending")]
+    Pending,
+    #[serde(rename = "building")]
+    Building,
+    #[serde(rename = "ready")]
+    Ready,
+    #[serde(rename = "error")]
+    Error,
+    #[serde(rename = "deleted")]
+    Deleted,
+}
+impl ::std::convert::From<&Self> for IndexInfoStatus {
+    fn from(value: &IndexInfoStatus) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for IndexInfoStatus {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Pending => f.write_str("pending"),
+            Self::Building => f.write_str("building"),
+            Self::Ready => f.write_str("ready"),
+            Self::Error => f.write_str("error"),
+            Self::Deleted => f.write_str("deleted"),
+        }
+    }
+}
+impl ::std::str::FromStr for IndexInfoStatus {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "pending" => Ok(Self::Pending),
+            "building" => Ok(Self::Building),
+            "ready" => Ok(Self::Ready),
+            "error" => Ok(Self::Error),
+            "deleted" => Ok(Self::Deleted),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for IndexInfoStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for IndexInfoStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for IndexInfoStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+/// Status of one index, including its embedding-space observability
+/// state. The shape is identical whether the index is loaded or cold --
+/// a cold answer is peeked from the on-disk header, so a status query
+/// never loads an index.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "Status of one index, including its embedding-space observability\nstate. The shape is identical whether the index is loaded or cold --\na cold answer is peeked from the on-disk header, so a status query\nnever loads an index.\n",
+///  "type": "object",
+///  "properties": {
+///    "embed_fingerprint": {
+///      "description": "The index's own stored embedding fingerprint.",
+///      "type": "string"
+///    },
+///    "embed_space_checked_at": {
+///      "description": "When the state was last resolved. Absent if never checked.",
+///      "type": "string",
+///      "format": "date-time"
+///    },
+///    "embed_space_detail": {
+///      "description": "Human-readable detail for the state. Empty string when there is none.",
+///      "type": "string"
+///    },
+///    "embed_space_policy": {
+///      "description": "Mismatch policy in force for THIS index, i.e. the global policy\nafter any per-index allow-list override.\n",
+///      "type": "string",
+///      "enum": [
+///        "warn",
+///        "refuse_search",
+///        "refuse_open"
+///      ]
+///    },
+///    "embed_space_state": {
+///      "description": "Embedding-space classification of this index.",
+///      "type": "string",
+///      "enum": [
+///        "unknown",
+///        "verified",
+///        "mismatch",
+///        "external_unverified",
+///        "external_agree",
+///        "external_diverged"
+///      ]
+///    },
+///    "error": {
+///      "type": "string"
+///    },
+///    "index_id": {
+///      "type": "string"
+///    },
+///    "server_embed_fingerprint": {
+///      "description": "Fingerprint of the embedder this server is currently serving with.",
+///      "type": "string"
+///    },
+///    "status": {
+///      "type": "string",
+///      "enum": [
+///        "pending",
+///        "building",
+///        "ready",
+///        "error",
+///        "deleted"
+///      ]
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct IndexStatusResponse {
+    ///The index's own stored embedding fingerprint.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub embed_fingerprint: ::std::option::Option<::std::string::String>,
+    ///When the state was last resolved. Absent if never checked.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub embed_space_checked_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+    ///Human-readable detail for the state. Empty string when there is none.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub embed_space_detail: ::std::option::Option<::std::string::String>,
+    /// Mismatch policy in force for THIS index, i.e. the global policy
+    /// after any per-index allow-list override.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub embed_space_policy: ::std::option::Option<IndexStatusResponseEmbedSpacePolicy>,
+    ///Embedding-space classification of this index.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub embed_space_state: ::std::option::Option<IndexStatusResponseEmbedSpaceState>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub error: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub index_id: ::std::option::Option<::std::string::String>,
+    ///Fingerprint of the embedder this server is currently serving with.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub server_embed_fingerprint: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub status: ::std::option::Option<IndexStatusResponseStatus>,
+}
+impl ::std::convert::From<&IndexStatusResponse> for IndexStatusResponse {
+    fn from(value: &IndexStatusResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for IndexStatusResponse {
+    fn default() -> Self {
+        Self {
+            embed_fingerprint: Default::default(),
+            embed_space_checked_at: Default::default(),
+            embed_space_detail: Default::default(),
+            embed_space_policy: Default::default(),
+            embed_space_state: Default::default(),
+            error: Default::default(),
+            index_id: Default::default(),
+            server_embed_fingerprint: Default::default(),
+            status: Default::default(),
+        }
+    }
+}
+/// Mismatch policy in force for THIS index, i.e. the global policy
+/// after any per-index allow-list override.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "Mismatch policy in force for THIS index, i.e. the global policy\nafter any per-index allow-list override.\n",
+///  "type": "string",
+///  "enum": [
+///    "warn",
+///    "refuse_search",
+///    "refuse_open"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum IndexStatusResponseEmbedSpacePolicy {
+    #[serde(rename = "warn")]
+    Warn,
+    #[serde(rename = "refuse_search")]
+    RefuseSearch,
+    #[serde(rename = "refuse_open")]
+    RefuseOpen,
+}
+impl ::std::convert::From<&Self> for IndexStatusResponseEmbedSpacePolicy {
+    fn from(value: &IndexStatusResponseEmbedSpacePolicy) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for IndexStatusResponseEmbedSpacePolicy {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Warn => f.write_str("warn"),
+            Self::RefuseSearch => f.write_str("refuse_search"),
+            Self::RefuseOpen => f.write_str("refuse_open"),
+        }
+    }
+}
+impl ::std::str::FromStr for IndexStatusResponseEmbedSpacePolicy {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "warn" => Ok(Self::Warn),
+            "refuse_search" => Ok(Self::RefuseSearch),
+            "refuse_open" => Ok(Self::RefuseOpen),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for IndexStatusResponseEmbedSpacePolicy {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for IndexStatusResponseEmbedSpacePolicy {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for IndexStatusResponseEmbedSpacePolicy {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+///Embedding-space classification of this index.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "Embedding-space classification of this index.",
+///  "type": "string",
+///  "enum": [
+///    "unknown",
+///    "verified",
+///    "mismatch",
+///    "external_unverified",
+///    "external_agree",
+///    "external_diverged"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum IndexStatusResponseEmbedSpaceState {
+    #[serde(rename = "unknown")]
+    Unknown,
+    #[serde(rename = "verified")]
+    Verified,
+    #[serde(rename = "mismatch")]
+    Mismatch,
+    #[serde(rename = "external_unverified")]
+    ExternalUnverified,
+    #[serde(rename = "external_agree")]
+    ExternalAgree,
+    #[serde(rename = "external_diverged")]
+    ExternalDiverged,
+}
+impl ::std::convert::From<&Self> for IndexStatusResponseEmbedSpaceState {
+    fn from(value: &IndexStatusResponseEmbedSpaceState) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for IndexStatusResponseEmbedSpaceState {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Unknown => f.write_str("unknown"),
+            Self::Verified => f.write_str("verified"),
+            Self::Mismatch => f.write_str("mismatch"),
+            Self::ExternalUnverified => f.write_str("external_unverified"),
+            Self::ExternalAgree => f.write_str("external_agree"),
+            Self::ExternalDiverged => f.write_str("external_diverged"),
+        }
+    }
+}
+impl ::std::str::FromStr for IndexStatusResponseEmbedSpaceState {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "unknown" => Ok(Self::Unknown),
+            "verified" => Ok(Self::Verified),
+            "mismatch" => Ok(Self::Mismatch),
+            "external_unverified" => Ok(Self::ExternalUnverified),
+            "external_agree" => Ok(Self::ExternalAgree),
+            "external_diverged" => Ok(Self::ExternalDiverged),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for IndexStatusResponseEmbedSpaceState {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for IndexStatusResponseEmbedSpaceState {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for IndexStatusResponseEmbedSpaceState {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+///`IndexStatusResponseStatus`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "string",
+///  "enum": [
+///    "pending",
+///    "building",
+///    "ready",
+///    "error",
+///    "deleted"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum IndexStatusResponseStatus {
+    #[serde(rename = "pending")]
+    Pending,
+    #[serde(rename = "building")]
+    Building,
+    #[serde(rename = "ready")]
+    Ready,
+    #[serde(rename = "error")]
+    Error,
+    #[serde(rename = "deleted")]
+    Deleted,
+}
+impl ::std::convert::From<&Self> for IndexStatusResponseStatus {
+    fn from(value: &IndexStatusResponseStatus) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for IndexStatusResponseStatus {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Pending => f.write_str("pending"),
+            Self::Building => f.write_str("building"),
+            Self::Ready => f.write_str("ready"),
+            Self::Error => f.write_str("error"),
+            Self::Deleted => f.write_str("deleted"),
+        }
+    }
+}
+impl ::std::str::FromStr for IndexStatusResponseStatus {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "pending" => Ok(Self::Pending),
+            "building" => Ok(Self::Building),
+            "ready" => Ok(Self::Ready),
+            "error" => Ok(Self::Error),
+            "deleted" => Ok(Self::Deleted),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for IndexStatusResponseStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for IndexStatusResponseStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for IndexStatusResponseStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+/// Public view of an async job. The internal `Params.APIKey` is
+/// never serialized.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "Public view of an async job. The internal `Params.APIKey` is\nnever serialized.\n",
+///  "type": "object",
+///  "properties": {
+///    "completed_at": {
+///      "type": "string",
+///      "format": "date-time"
+///    },
+///    "created_at": {
+///      "type": "string",
+///      "format": "date-time"
+///    },
+///    "error": {
+///      "type": "string"
+///    },
+///    "index_id": {
+///      "type": "string"
+///    },
+///    "job_id": {
+///      "type": "string"
+///    },
+///    "kind": {
+///      "type": "string",
+///      "enum": [
+///        "reembed"
+///      ]
+///    },
+///    "progress": {
+///      "$ref": "#/definitions/JobProgress"
+///    },
+///    "started_at": {
+///      "type": "string",
+///      "format": "date-time"
+///    },
+///    "status": {
+///      "type": "string",
+///      "enum": [
+///        "queued",
+///        "running",
+///        "completed",
+///        "failed"
+///      ]
+///    },
+///    "tenant_id": {
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct Job {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub completed_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub created_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub error: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub index_id: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub job_id: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub kind: ::std::option::Option<JobKind>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub progress: ::std::option::Option<JobProgress>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub started_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub status: ::std::option::Option<JobStatus>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub tenant_id: ::std::option::Option<::std::string::String>,
+}
+impl ::std::convert::From<&Job> for Job {
+    fn from(value: &Job) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for Job {
+    fn default() -> Self {
+        Self {
+            completed_at: Default::default(),
+            created_at: Default::default(),
+            error: Default::default(),
+            index_id: Default::default(),
+            job_id: Default::default(),
+            kind: Default::default(),
+            progress: Default::default(),
+            started_at: Default::default(),
+            status: Default::default(),
+            tenant_id: Default::default(),
+        }
+    }
+}
+///`JobKind`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "string",
+///  "enum": [
+///    "reembed"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum JobKind {
+    #[serde(rename = "reembed")]
+    Reembed,
+}
+impl ::std::convert::From<&Self> for JobKind {
+    fn from(value: &JobKind) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for JobKind {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Reembed => f.write_str("reembed"),
+        }
+    }
+}
+impl ::std::str::FromStr for JobKind {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "reembed" => Ok(Self::Reembed),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for JobKind {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for JobKind {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for JobKind {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+///`JobListResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "jobs": {
+///      "type": "array",
+///      "items": {
+///        "$ref": "#/definitions/Job"
+///      }
+///    },
+///    "next_cursor": {
+///      "description": "Cursor to pass back as `?cursor=` for the next page.",
+///      "type": "string"
+///    },
+///    "total": {
+///      "type": "integer"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct JobListResponse {
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub jobs: ::std::vec::Vec<Job>,
+    ///Cursor to pass back as `?cursor=` for the next page.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub next_cursor: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub total: ::std::option::Option<i64>,
+}
+impl ::std::convert::From<&JobListResponse> for JobListResponse {
+    fn from(value: &JobListResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for JobListResponse {
+    fn default() -> Self {
+        Self {
+            jobs: Default::default(),
+            next_cursor: Default::default(),
+            total: Default::default(),
+        }
+    }
+}
+///`JobProgress`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "chunks_done": {
+///      "type": "integer"
+///    },
+///    "chunks_total": {
+///      "type": "integer"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct JobProgress {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub chunks_done: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub chunks_total: ::std::option::Option<i64>,
+}
+impl ::std::convert::From<&JobProgress> for JobProgress {
+    fn from(value: &JobProgress) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for JobProgress {
+    fn default() -> Self {
+        Self {
+            chunks_done: Default::default(),
+            chunks_total: Default::default(),
+        }
+    }
+}
+///`JobStatus`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "string",
+///  "enum": [
+///    "queued",
+///    "running",
+///    "completed",
+///    "failed"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum JobStatus {
+    #[serde(rename = "queued")]
+    Queued,
+    #[serde(rename = "running")]
+    Running,
+    #[serde(rename = "completed")]
+    Completed,
+    #[serde(rename = "failed")]
+    Failed,
+}
+impl ::std::convert::From<&Self> for JobStatus {
+    fn from(value: &JobStatus) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for JobStatus {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Queued => f.write_str("queued"),
+            Self::Running => f.write_str("running"),
+            Self::Completed => f.write_str("completed"),
+            Self::Failed => f.write_str("failed"),
+        }
+    }
+}
+impl ::std::str::FromStr for JobStatus {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "queued" => Ok(Self::Queued),
+            "running" => Ok(Self::Running),
+            "completed" => Ok(Self::Completed),
+            "failed" => Ok(Self::Failed),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for JobStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for JobStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for JobStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+///`LicenseAuditEvent`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "detail": {
+///      "type": "string"
+///    },
+///    "state": {
+///      "type": "string"
+///    },
+///    "time": {
+///      "type": "string",
+///      "format": "date-time"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct LicenseAuditEvent {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub detail: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub state: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub time: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+}
+impl ::std::convert::From<&LicenseAuditEvent> for LicenseAuditEvent {
+    fn from(value: &LicenseAuditEvent) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for LicenseAuditEvent {
+    fn default() -> Self {
+        Self {
+            detail: Default::default(),
+            state: Default::default(),
+            time: Default::default(),
+        }
+    }
+}
+///`LicenseEntitlements`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "max_cpu": {
+///      "type": "integer"
+///    },
+///    "max_disk_bytes": {
+///      "type": "integer",
+///      "format": "int64"
+///    },
+///    "max_memory_bytes": {
+///      "type": "integer",
+///      "format": "int64"
+///    },
+///    "max_tenants": {
+///      "type": "integer",
+///      "format": "int64"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct LicenseEntitlements {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub max_cpu: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub max_disk_bytes: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub max_memory_bytes: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub max_tenants: ::std::option::Option<i64>,
+}
+impl ::std::convert::From<&LicenseEntitlements> for LicenseEntitlements {
+    fn from(value: &LicenseEntitlements) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for LicenseEntitlements {
+    fn default() -> Self {
+        Self {
+            max_cpu: Default::default(),
+            max_disk_bytes: Default::default(),
+            max_memory_bytes: Default::default(),
+            max_tenants: Default::default(),
+        }
+    }
+}
+///Snapshot of this node's current license state.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "Snapshot of this node's current license state.",
+///  "type": "object",
+///  "properties": {
+///    "bound_fingerprint": {
+///      "description": "Fingerprint the license is bound to, if activated.",
+///      "type": "string"
+///    },
+///    "current_fingerprint": {
+///      "type": "string"
+///    },
+///    "entitlements": {
+///      "$ref": "#/definitions/LicenseEntitlements"
+///    },
+///    "fingerprint_match": {
+///      "type": "boolean"
+///    },
+///    "grace_deadline": {
+///      "description": "Unix timestamp the grace period ends, if in the grace state.",
+///      "type": "integer",
+///      "format": "int64"
+///    },
+///    "last_error": {
+///      "type": "string"
+///    },
+///    "license_id": {
+///      "type": "string"
+///    },
+///    "not_after": {
+///      "description": "Unix timestamp the license expires, if bound.",
+///      "type": "integer",
+///      "format": "int64"
+///    },
+///    "state": {
+///      "type": "string",
+///      "enum": [
+///        "unlicensed",
+///        "active",
+///        "grace",
+///        "expired",
+///        "mismatch"
+///      ]
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct LicenseStatus {
+    ///Fingerprint the license is bound to, if activated.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub bound_fingerprint: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub current_fingerprint: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub entitlements: ::std::option::Option<LicenseEntitlements>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub fingerprint_match: ::std::option::Option<bool>,
+    ///Unix timestamp the grace period ends, if in the grace state.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub grace_deadline: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub last_error: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub license_id: ::std::option::Option<::std::string::String>,
+    ///Unix timestamp the license expires, if bound.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub not_after: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub state: ::std::option::Option<LicenseStatusState>,
+}
+impl ::std::convert::From<&LicenseStatus> for LicenseStatus {
+    fn from(value: &LicenseStatus) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for LicenseStatus {
+    fn default() -> Self {
+        Self {
+            bound_fingerprint: Default::default(),
+            current_fingerprint: Default::default(),
+            entitlements: Default::default(),
+            fingerprint_match: Default::default(),
+            grace_deadline: Default::default(),
+            last_error: Default::default(),
+            license_id: Default::default(),
+            not_after: Default::default(),
+            state: Default::default(),
+        }
+    }
+}
+///`LicenseStatusState`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "string",
+///  "enum": [
+///    "unlicensed",
+///    "active",
+///    "grace",
+///    "expired",
+///    "mismatch"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum LicenseStatusState {
+    #[serde(rename = "unlicensed")]
+    Unlicensed,
+    #[serde(rename = "active")]
+    Active,
+    #[serde(rename = "grace")]
+    Grace,
+    #[serde(rename = "expired")]
+    Expired,
+    #[serde(rename = "mismatch")]
+    Mismatch,
+}
+impl ::std::convert::From<&Self> for LicenseStatusState {
+    fn from(value: &LicenseStatusState) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for LicenseStatusState {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Unlicensed => f.write_str("unlicensed"),
+            Self::Active => f.write_str("active"),
+            Self::Grace => f.write_str("grace"),
+            Self::Expired => f.write_str("expired"),
+            Self::Mismatch => f.write_str("mismatch"),
+        }
+    }
+}
+impl ::std::str::FromStr for LicenseStatusState {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "unlicensed" => Ok(Self::Unlicensed),
+            "active" => Ok(Self::Active),
+            "grace" => Ok(Self::Grace),
+            "expired" => Ok(Self::Expired),
+            "mismatch" => Ok(Self::Mismatch),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for LicenseStatusState {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for LicenseStatusState {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for LicenseStatusState {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+///`ListApiKeysResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "required": [
+///    "api_keys"
+///  ],
+///  "properties": {
+///    "api_keys": {
+///      "type": "array",
+///      "items": {
+///        "$ref": "#/definitions/APIKeyListItem"
+///      }
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct ListApiKeysResponse {
+    pub api_keys: ::std::vec::Vec<ApiKeyListItem>,
+}
+impl ::std::convert::From<&ListApiKeysResponse> for ListApiKeysResponse {
+    fn from(value: &ListApiKeysResponse) -> Self {
+        value.clone()
+    }
+}
+///`ListBackupsResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "backups": {
+///      "type": "array",
+///      "items": {
+///        "$ref": "#/definitions/BackupSummary"
+///      }
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct ListBackupsResponse {
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub backups: ::std::vec::Vec<BackupSummary>,
+}
+impl ::std::convert::From<&ListBackupsResponse> for ListBackupsResponse {
+    fn from(value: &ListBackupsResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for ListBackupsResponse {
+    fn default() -> Self {
+        Self {
+            backups: Default::default(),
+        }
+    }
+}
+///`ListClusterNodesResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "leader": {
+///      "type": "string"
+///    },
+///    "nodes": {
+///      "type": "array",
+///      "items": {
+///        "$ref": "#/definitions/ClusterNodeView"
+///      }
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct ListClusterNodesResponse {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub leader: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub nodes: ::std::vec::Vec<ClusterNodeView>,
+}
+impl ::std::convert::From<&ListClusterNodesResponse> for ListClusterNodesResponse {
+    fn from(value: &ListClusterNodesResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for ListClusterNodesResponse {
+    fn default() -> Self {
+        Self {
+            leader: Default::default(),
+            nodes: Default::default(),
+        }
+    }
+}
+///`ListClusterShardsResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "rf": {
+///      "description": "Configured replication factor.",
+///      "type": "integer"
+///    },
+///    "shards": {
+///      "type": "array",
+///      "items": {
+///        "$ref": "#/definitions/ClusterShardView"
+///      }
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct ListClusterShardsResponse {
+    ///Configured replication factor.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub rf: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub shards: ::std::vec::Vec<ClusterShardView>,
+}
+impl ::std::convert::From<&ListClusterShardsResponse> for ListClusterShardsResponse {
+    fn from(value: &ListClusterShardsResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for ListClusterShardsResponse {
+    fn default() -> Self {
+        Self {
+            rf: Default::default(),
+            shards: Default::default(),
+        }
+    }
+}
+///`ListDocumentEntry`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "id": {
+///      "description": "The document's external ID.",
+///      "type": "string"
+///    },
+///    "metadata": {
+///      "type": "object",
+///      "additionalProperties": true
+///    },
+///    "text": {
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct ListDocumentEntry {
+    ///The document's external ID.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub id: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::serde_json::Map::is_empty")]
+    pub metadata: ::serde_json::Map<::std::string::String, ::serde_json::Value>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub text: ::std::option::Option<::std::string::String>,
+}
+impl ::std::convert::From<&ListDocumentEntry> for ListDocumentEntry {
+    fn from(value: &ListDocumentEntry) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for ListDocumentEntry {
+    fn default() -> Self {
+        Self {
+            id: Default::default(),
+            metadata: Default::default(),
+            text: Default::default(),
+        }
+    }
+}
+///`ListDocumentsResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "documents": {
+///      "type": "array",
+///      "items": {
+///        "$ref": "#/definitions/ListDocumentEntry"
+///      }
+///    },
+///    "next_cursor": {
+///      "description": "Cursor to pass back as `?cursor=` for the next page. Absent on the last page.",
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct ListDocumentsResponse {
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub documents: ::std::vec::Vec<ListDocumentEntry>,
+    ///Cursor to pass back as `?cursor=` for the next page. Absent on the last page.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub next_cursor: ::std::option::Option<::std::string::String>,
+}
+impl ::std::convert::From<&ListDocumentsResponse> for ListDocumentsResponse {
+    fn from(value: &ListDocumentsResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for ListDocumentsResponse {
+    fn default() -> Self {
+        Self {
+            documents: Default::default(),
+            next_cursor: Default::default(),
+        }
+    }
+}
+///`ListIndexesResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "indexes": {
+///      "type": "array",
+///      "items": {
+///        "$ref": "#/definitions/IndexInfo"
+///      }
+///    },
+///    "total": {
+///      "type": "integer"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct ListIndexesResponse {
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub indexes: ::std::vec::Vec<IndexInfo>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub total: ::std::option::Option<i64>,
+}
+impl ::std::convert::From<&ListIndexesResponse> for ListIndexesResponse {
+    fn from(value: &ListIndexesResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for ListIndexesResponse {
+    fn default() -> Self {
+        Self {
+            indexes: Default::default(),
+            total: Default::default(),
+        }
+    }
+}
+///`ListTenantsResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "tenants": {
+///      "type": "array",
+///      "items": {
+///        "$ref": "#/definitions/TenantListEntry"
+///      }
+///    },
+///    "total": {
+///      "type": "integer"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct ListTenantsResponse {
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub tenants: ::std::vec::Vec<TenantListEntry>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub total: ::std::option::Option<i64>,
+}
+impl ::std::convert::From<&ListTenantsResponse> for ListTenantsResponse {
+    fn from(value: &ListTenantsResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for ListTenantsResponse {
+    fn default() -> Self {
+        Self {
+            tenants: Default::default(),
+            total: Default::default(),
+        }
+    }
+}
+/// When `is_live` is true, detailed live index stats are returned.
+/// When false, only basic metadata from disk is included.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "When `is_live` is true, detailed live index stats are returned.\nWhen false, only basic metadata from disk is included.\n",
+///  "type": "object",
+///  "properties": {
+///    "base_bytes": {
+///      "description": "On-disk size of the compacted base index directory.",
+///      "type": "integer",
+///      "format": "int64"
+///    },
+///    "base_chunks": {
+///      "description": "Number of chunks in the compacted base graph.",
+///      "type": "integer"
+///    },
+///    "base_deleted_chunks": {
+///      "description": "Rebuild advisory (live responses only): number of tombstoned chunks in the compacted base. Always 0 in the not-loaded fallback.",
+///      "type": "integer"
+///    },
+///    "base_deleted_fraction": {
+///      "description": "Rebuild advisory: fraction of the compacted base that is tombstoned (base_deleted_chunks / base size). Always 0 in the not-loaded fallback.",
+///      "type": "number",
+///      "format": "float"
+///    },
+///    "compression_ratio": {
+///      "description": "raw_bytes / index_size_bytes (how many times smaller the index is than the raw float32 vectors). 0 before anything is persisted.",
+///      "type": "number",
+///      "format": "float"
+///    },
+///    "deleted_chunks": {
+///      "description": "Number of deleted chunks.",
+///      "type": "integer"
+///    },
+///    "delta_bytes": {
+///      "description": "On-disk size of the uncompacted delta layer files.",
+///      "type": "integer",
+///      "format": "int64"
+///    },
+///    "delta_chunks": {
+///      "description": "Number of chunks in the uncompacted delta layer.",
+///      "type": "integer"
+///    },
+///    "dimension": {
+///      "description": "Embedding dimension (present in both live and non-live responses).",
+///      "type": "integer"
+///    },
+///    "documents": {
+///      "description": "Number of documents.",
+///      "type": "integer"
+///    },
+///    "embedding_sidecar_bytes": {
+///      "description": "On-disk size of embedding-derived files kept in the index (quantized codes/models, PCA, hub cache).",
+///      "type": "integer",
+///      "format": "int64"
+///    },
+///    "frozen_chunks": {
+///      "description": "Chunks rotated out of the active delta and not yet folded into the new base by an in-flight compaction (delta-A). Already counted in total_chunks/live_chunks so those totals don't visibly drop during a compaction window; reported separately so delta_chunks keeps its established meaning (active delta-B only). Always 0 in the not-loaded fallback.",
+///      "type": "integer"
+///    },
+///    "index_id": {
+///      "type": "string"
+///    },
+///    "index_size_bytes": {
+///      "description": "Persisted on-disk index size (base_bytes + delta_bytes). 0 in the not-loaded fallback where a disk walk isn't performed.",
+///      "type": "integer",
+///      "format": "int64"
+///    },
+///    "is_dirty": {
+///      "description": "Whether the delta layer has uncompacted changes.",
+///      "type": "boolean"
+///    },
+///    "is_live": {
+///      "description": "Whether the index is currently loaded in memory.",
+///      "type": "boolean"
+///    },
+///    "live_chunks": {
+///      "description": "Active chunks (total - deleted).",
+///      "type": "integer"
+///    },
+///    "num_chunks": {
+///      "description": "Stored chunk count (from metadata).",
+///      "type": "integer"
+///    },
+///    "num_docs": {
+///      "description": "Stored document count (from metadata).",
+///      "type": "integer"
+///    },
+///    "raw_bytes": {
+///      "description": "Uncompressed baseline: what the live chunks' embeddings would weigh as full float32 (live_chunks * dimension * 4). Pair with index_size_bytes for the storage-savings ratio.",
+///      "type": "integer",
+///      "format": "int64"
+///    },
+///    "rebuild_recommended": {
+///      "description": "Rebuild advisory: true when base_deleted_fraction exceeds the ~5% threshold. Advisory only -- the server never auto-compacts on it. Always false in the not-loaded fallback.",
+///      "type": "boolean"
+///    },
+///    "total_chunks": {
+///      "description": "Total chunks (base + delta).",
+///      "type": "integer"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct LiveStatsResponse {
+    ///On-disk size of the compacted base index directory.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub base_bytes: ::std::option::Option<i64>,
+    ///Number of chunks in the compacted base graph.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub base_chunks: ::std::option::Option<i64>,
+    ///Rebuild advisory (live responses only): number of tombstoned chunks in the compacted base. Always 0 in the not-loaded fallback.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub base_deleted_chunks: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub base_deleted_fraction: ::std::option::Option<f32>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub compression_ratio: ::std::option::Option<f32>,
+    ///Number of deleted chunks.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub deleted_chunks: ::std::option::Option<i64>,
+    ///On-disk size of the uncompacted delta layer files.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub delta_bytes: ::std::option::Option<i64>,
+    ///Number of chunks in the uncompacted delta layer.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub delta_chunks: ::std::option::Option<i64>,
+    ///Embedding dimension (present in both live and non-live responses).
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub dimension: ::std::option::Option<i64>,
+    ///Number of documents.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub documents: ::std::option::Option<i64>,
+    ///On-disk size of embedding-derived files kept in the index (quantized codes/models, PCA, hub cache).
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub embedding_sidecar_bytes: ::std::option::Option<i64>,
+    ///Chunks rotated out of the active delta and not yet folded into the new base by an in-flight compaction (delta-A). Already counted in total_chunks/live_chunks so those totals don't visibly drop during a compaction window; reported separately so delta_chunks keeps its established meaning (active delta-B only). Always 0 in the not-loaded fallback.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub frozen_chunks: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub index_id: ::std::option::Option<::std::string::String>,
+    ///Persisted on-disk index size (base_bytes + delta_bytes). 0 in the not-loaded fallback where a disk walk isn't performed.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub index_size_bytes: ::std::option::Option<i64>,
+    ///Whether the delta layer has uncompacted changes.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub is_dirty: ::std::option::Option<bool>,
+    ///Whether the index is currently loaded in memory.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub is_live: ::std::option::Option<bool>,
+    ///Active chunks (total - deleted).
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub live_chunks: ::std::option::Option<i64>,
+    ///Stored chunk count (from metadata).
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub num_chunks: ::std::option::Option<i64>,
+    ///Stored document count (from metadata).
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub num_docs: ::std::option::Option<i64>,
+    ///Uncompressed baseline: what the live chunks' embeddings would weigh as full float32 (live_chunks * dimension * 4). Pair with index_size_bytes for the storage-savings ratio.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub raw_bytes: ::std::option::Option<i64>,
+    ///Rebuild advisory: true when base_deleted_fraction exceeds the ~5% threshold. Advisory only -- the server never auto-compacts on it. Always false in the not-loaded fallback.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub rebuild_recommended: ::std::option::Option<bool>,
+    ///Total chunks (base + delta).
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub total_chunks: ::std::option::Option<i64>,
+}
+impl ::std::convert::From<&LiveStatsResponse> for LiveStatsResponse {
+    fn from(value: &LiveStatsResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for LiveStatsResponse {
+    fn default() -> Self {
+        Self {
+            base_bytes: Default::default(),
+            base_chunks: Default::default(),
+            base_deleted_chunks: Default::default(),
+            base_deleted_fraction: Default::default(),
+            compression_ratio: Default::default(),
+            deleted_chunks: Default::default(),
+            delta_bytes: Default::default(),
+            delta_chunks: Default::default(),
+            dimension: Default::default(),
+            documents: Default::default(),
+            embedding_sidecar_bytes: Default::default(),
+            frozen_chunks: Default::default(),
+            index_id: Default::default(),
+            index_size_bytes: Default::default(),
+            is_dirty: Default::default(),
+            is_live: Default::default(),
+            live_chunks: Default::default(),
+            num_chunks: Default::default(),
+            num_docs: Default::default(),
+            raw_bytes: Default::default(),
+            rebuild_recommended: Default::default(),
+            total_chunks: Default::default(),
+        }
+    }
+}
+///`LlmSettings`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "api_key": {
+///      "description": "On read this field is masked (`***` + last four characters).\nOn write a masked sentinel preserves the existing key.\n",
+///      "type": "string"
+///    },
+///    "base_url": {
+///      "description": "Optional base URL override. SSRF-validated server-side.",
+///      "type": "string"
+///    },
+///    "max_tokens": {
+///      "type": "integer"
+///    },
+///    "model": {
+///      "type": "string"
+///    },
+///    "provider": {
+///      "type": "string",
+///      "enum": [
+///        "openai",
+///        "ollama",
+///        "anthropic"
+///      ]
+///    },
+///    "temperature": {
+///      "type": "number",
+///      "format": "float"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct LlmSettings {
+    /// On read this field is masked (`***` + last four characters).
+    /// On write a masked sentinel preserves the existing key.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub api_key: ::std::option::Option<::std::string::String>,
+    ///Optional base URL override. SSRF-validated server-side.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub base_url: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub max_tokens: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub model: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub provider: ::std::option::Option<LlmSettingsProvider>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub temperature: ::std::option::Option<f32>,
+}
+impl ::std::convert::From<&LlmSettings> for LlmSettings {
+    fn from(value: &LlmSettings) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for LlmSettings {
+    fn default() -> Self {
+        Self {
+            api_key: Default::default(),
+            base_url: Default::default(),
+            max_tokens: Default::default(),
+            model: Default::default(),
+            provider: Default::default(),
+            temperature: Default::default(),
+        }
+    }
+}
+/// Partial update body. Only the fields present here are applied;
+/// absent fields keep their previous values. Echoing the masked
+/// `api_key` value preserves the stored secret.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "Partial update body. Only the fields present here are applied;\nabsent fields keep their previous values. Echoing the masked\n`api_key` value preserves the stored secret.\n",
+///  "type": "object",
+///  "properties": {
+///    "api_key": {
+///      "type": "string"
+///    },
+///    "base_url": {
+///      "type": "string"
+///    },
+///    "max_tokens": {
+///      "type": "integer"
+///    },
+///    "model": {
+///      "type": "string"
+///    },
+///    "provider": {
+///      "type": "string",
+///      "enum": [
+///        "openai",
+///        "ollama",
+///        "anthropic"
+///      ]
+///    },
+///    "temperature": {
+///      "type": "number",
+///      "format": "float"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct LlmSettingsPatch {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub api_key: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub base_url: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub max_tokens: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub model: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub provider: ::std::option::Option<LlmSettingsPatchProvider>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub temperature: ::std::option::Option<f32>,
+}
+impl ::std::convert::From<&LlmSettingsPatch> for LlmSettingsPatch {
+    fn from(value: &LlmSettingsPatch) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for LlmSettingsPatch {
+    fn default() -> Self {
+        Self {
+            api_key: Default::default(),
+            base_url: Default::default(),
+            max_tokens: Default::default(),
+            model: Default::default(),
+            provider: Default::default(),
+            temperature: Default::default(),
+        }
+    }
+}
+///`LlmSettingsPatchProvider`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "string",
+///  "enum": [
+///    "openai",
+///    "ollama",
+///    "anthropic"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum LlmSettingsPatchProvider {
+    #[serde(rename = "openai")]
+    Openai,
+    #[serde(rename = "ollama")]
+    Ollama,
+    #[serde(rename = "anthropic")]
+    Anthropic,
+}
+impl ::std::convert::From<&Self> for LlmSettingsPatchProvider {
+    fn from(value: &LlmSettingsPatchProvider) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for LlmSettingsPatchProvider {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Openai => f.write_str("openai"),
+            Self::Ollama => f.write_str("ollama"),
+            Self::Anthropic => f.write_str("anthropic"),
+        }
+    }
+}
+impl ::std::str::FromStr for LlmSettingsPatchProvider {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "openai" => Ok(Self::Openai),
+            "ollama" => Ok(Self::Ollama),
+            "anthropic" => Ok(Self::Anthropic),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for LlmSettingsPatchProvider {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for LlmSettingsPatchProvider {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for LlmSettingsPatchProvider {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+///`LlmSettingsProvider`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "string",
+///  "enum": [
+///    "openai",
+///    "ollama",
+///    "anthropic"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum LlmSettingsProvider {
+    #[serde(rename = "openai")]
+    Openai,
+    #[serde(rename = "ollama")]
+    Ollama,
+    #[serde(rename = "anthropic")]
+    Anthropic,
+}
+impl ::std::convert::From<&Self> for LlmSettingsProvider {
+    fn from(value: &LlmSettingsProvider) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for LlmSettingsProvider {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Openai => f.write_str("openai"),
+            Self::Ollama => f.write_str("ollama"),
+            Self::Anthropic => f.write_str("anthropic"),
+        }
+    }
+}
+impl ::std::str::FromStr for LlmSettingsProvider {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "openai" => Ok(Self::Openai),
+            "ollama" => Ok(Self::Ollama),
+            "anthropic" => Ok(Self::Anthropic),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for LlmSettingsProvider {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for LlmSettingsProvider {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for LlmSettingsProvider {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+///`MultiSearchRequest`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "required": [
+///    "query"
+///  ],
+///  "properties": {
+///    "distance_threshold": {
+///      "description": "Maximum cosine distance for results. Lower values mean stricter\nmatching (0 = perfect match, 1 = orthogonal). Values less than or\nequal to zero are treated as the default (0.5).\n",
+///      "default": 0.5,
+///      "type": "number",
+///      "format": "float"
+///    },
+///    "ef_search": {
+///      "description": "Search expansion factor for HNSW traversal.",
+///      "default": 500,
+///      "type": "integer"
+///    },
+///    "end_time": {
+///      "description": "Unix timestamp -- only return results created before this time.",
+///      "type": "integer",
+///      "format": "int64"
+///    },
+///    "include_text": {
+///      "description": "Include chunk text content in results.",
+///      "default": false,
+///      "type": "boolean"
+///    },
+///    "k": {
+///      "description": "Maximum results. 0 (default) returns all relevant results with\nno limit.\n",
+///      "default": 0,
+///      "type": "integer"
+///    },
+///    "max_results": {
+///      "description": "Deprecated: use `k` instead.",
+///      "deprecated": true,
+///      "type": "integer"
+///    },
+///    "query": {
+///      "description": "Text query for semantic search.",
+///      "type": "string"
+///    },
+///    "sources": {
+///      "description": "Filter by source types (e.g. `[\"github\", \"slack\"]`). Empty\nsearches all discovered sources.\n",
+///      "type": "array",
+///      "items": {
+///        "type": "string"
+///      }
+///    },
+///    "start_time": {
+///      "description": "Unix timestamp -- only return results created after this time.",
+///      "type": "integer",
+///      "format": "int64"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct MultiSearchRequest {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub distance_threshold: ::std::option::Option<f32>,
+    ///Search expansion factor for HNSW traversal.
+    #[serde(default = "defaults::default_u64::<i64, 500>")]
+    pub ef_search: i64,
+    ///Unix timestamp -- only return results created before this time.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub end_time: ::std::option::Option<i64>,
+    ///Include chunk text content in results.
+    #[serde(default)]
+    pub include_text: bool,
+    /// Maximum results. 0 (default) returns all relevant results with
+    /// no limit.
+    #[serde(default)]
+    pub k: i64,
+    ///Deprecated: use `k` instead.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub max_results: ::std::option::Option<i64>,
+    ///Text query for semantic search.
+    pub query: ::std::string::String,
+    /// Filter by source types (e.g. `["github", "slack"]`). Empty
+    /// searches all discovered sources.
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub sources: ::std::vec::Vec<::std::string::String>,
+    ///Unix timestamp -- only return results created after this time.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub start_time: ::std::option::Option<i64>,
+}
+impl ::std::convert::From<&MultiSearchRequest> for MultiSearchRequest {
+    fn from(value: &MultiSearchRequest) -> Self {
+        value.clone()
+    }
+}
+///`MultiSearchResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "org_id": {
+///      "type": "string"
+///    },
+///    "query": {
+///      "type": "string"
+///    },
+///    "results": {
+///      "type": "array",
+///      "items": {
+///        "$ref": "#/definitions/MultiSearchResult"
+///      }
+///    },
+///    "total": {
+///      "type": "integer"
+///    },
+///    "user_id": {
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct MultiSearchResponse {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub org_id: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub query: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub results: ::std::vec::Vec<MultiSearchResult>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub total: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub user_id: ::std::option::Option<::std::string::String>,
+}
+impl ::std::convert::From<&MultiSearchResponse> for MultiSearchResponse {
+    fn from(value: &MultiSearchResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for MultiSearchResponse {
+    fn default() -> Self {
+        Self {
+            org_id: Default::default(),
+            query: Default::default(),
+            results: Default::default(),
+            total: Default::default(),
+            user_id: Default::default(),
+        }
+    }
+}
+///`MultiSearchResult`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "chunk_id": {
+///      "type": "integer"
+///    },
+///    "created_at": {
+///      "description": "Unix timestamp when the content was created.",
+///      "type": "integer",
+///      "format": "int64"
+///    },
+///    "distance": {
+///      "description": "Cosine distance from query (lower is better).",
+///      "type": "number",
+///      "format": "float"
+///    },
+///    "metadata": {
+///      "description": "Metadata fields such as `file_path`, `commit_sha`, `title`,\n`url`, `author_name`, `author_email`, `source_id`,\n`source_name`, `connector_id`, `content_id`, `content_type`,\n`thread_id`, `resource_id`, `owner_user_id`.\n",
+///      "type": "object",
+///      "additionalProperties": true
+///    },
+///    "repo_id": {
+///      "type": "string"
+///    },
+///    "shared": {
+///      "description": "Whether this result is from a shared index.",
+///      "type": "boolean"
+///    },
+///    "source_type": {
+///      "type": "string"
+///    },
+///    "text": {
+///      "description": "Chunk text (only when `include_text` is true).",
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct MultiSearchResult {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub chunk_id: ::std::option::Option<i64>,
+    ///Unix timestamp when the content was created.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub created_at: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub distance: ::std::option::Option<f32>,
+    /// Metadata fields such as `file_path`, `commit_sha`, `title`,
+    /// `url`, `author_name`, `author_email`, `source_id`,
+    /// `source_name`, `connector_id`, `content_id`, `content_type`,
+    /// `thread_id`, `resource_id`, `owner_user_id`.
+    #[serde(default, skip_serializing_if = "::serde_json::Map::is_empty")]
+    pub metadata: ::serde_json::Map<::std::string::String, ::serde_json::Value>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub repo_id: ::std::option::Option<::std::string::String>,
+    ///Whether this result is from a shared index.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub shared: ::std::option::Option<bool>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub source_type: ::std::option::Option<::std::string::String>,
+    ///Chunk text (only when `include_text` is true).
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub text: ::std::option::Option<::std::string::String>,
+}
+impl ::std::convert::From<&MultiSearchResult> for MultiSearchResult {
+    fn from(value: &MultiSearchResult) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for MultiSearchResult {
+    fn default() -> Self {
+        Self {
+            chunk_id: Default::default(),
+            created_at: Default::default(),
+            distance: Default::default(),
+            metadata: Default::default(),
+            repo_id: Default::default(),
+            shared: Default::default(),
+            source_type: Default::default(),
+            text: Default::default(),
+        }
+    }
+}
+///`OrgIndexListResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "indexes": {
+///      "type": "array",
+///      "items": {
+///        "$ref": "#/definitions/IndexInfo"
+///      }
+///    },
+///    "org_id": {
+///      "type": "string"
+///    },
+///    "total": {
+///      "type": "integer"
+///    },
+///    "user_id": {
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct OrgIndexListResponse {
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub indexes: ::std::vec::Vec<IndexInfo>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub org_id: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub total: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub user_id: ::std::option::Option<::std::string::String>,
+}
+impl ::std::convert::From<&OrgIndexListResponse> for OrgIndexListResponse {
+    fn from(value: &OrgIndexListResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for OrgIndexListResponse {
+    fn default() -> Self {
+        Self {
+            indexes: Default::default(),
+            org_id: Default::default(),
+            total: Default::default(),
+            user_id: Default::default(),
+        }
+    }
+}
+///`PendingStatusResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "index_id": {
+///      "type": "string"
+///    },
+///    "pending_count": {
+///      "type": "integer"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct PendingStatusResponse {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub index_id: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub pending_count: ::std::option::Option<i64>,
+}
+impl ::std::convert::From<&PendingStatusResponse> for PendingStatusResponse {
+    fn from(value: &PendingStatusResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for PendingStatusResponse {
+    fn default() -> Self {
+        Self {
+            index_id: Default::default(),
+            pending_count: Default::default(),
+        }
+    }
+}
+///`ProcessPendingResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "chunk_ids": {
+///      "description": "store.ChunkID values -- strings, as in AddDocumentsResponse.",
+///      "type": "array",
+///      "items": {
+///        "type": "string"
+///      }
+///    },
+///    "chunks_created": {
+///      "type": "integer"
+///    },
+///    "index_id": {
+///      "type": "string"
+///    },
+///    "processed": {
+///      "type": "integer"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct ProcessPendingResponse {
+    ///store.ChunkID values -- strings, as in AddDocumentsResponse.
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub chunk_ids: ::std::vec::Vec<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub chunks_created: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub index_id: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub processed: ::std::option::Option<i64>,
+}
+impl ::std::convert::From<&ProcessPendingResponse> for ProcessPendingResponse {
+    fn from(value: &ProcessPendingResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for ProcessPendingResponse {
+    fn default() -> Self {
+        Self {
+            chunk_ids: Default::default(),
+            chunks_created: Default::default(),
+            index_id: Default::default(),
+            processed: Default::default(),
+        }
+    }
+}
+///`ReadyResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "reason": {
+///      "description": "Reason when not ready.",
+///      "type": "string"
+///    },
+///    "status": {
+///      "type": "string",
+///      "enum": [
+///        "ready",
+///        "not ready"
+///      ]
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct ReadyResponse {
+    ///Reason when not ready.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub reason: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub status: ::std::option::Option<ReadyResponseStatus>,
+}
+impl ::std::convert::From<&ReadyResponse> for ReadyResponse {
+    fn from(value: &ReadyResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for ReadyResponse {
+    fn default() -> Self {
+        Self {
+            reason: Default::default(),
+            status: Default::default(),
+        }
+    }
+}
+///`ReadyResponseStatus`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "string",
+///  "enum": [
+///    "ready",
+///    "not ready"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum ReadyResponseStatus {
+    #[serde(rename = "ready")]
+    Ready,
+    #[serde(rename = "not ready")]
+    NotReady,
+}
+impl ::std::convert::From<&Self> for ReadyResponseStatus {
+    fn from(value: &ReadyResponseStatus) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for ReadyResponseStatus {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Ready => f.write_str("ready"),
+            Self::NotReady => f.write_str("not ready"),
+        }
+    }
+}
+impl ::std::str::FromStr for ReadyResponseStatus {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "ready" => Ok(Self::Ready),
+            "not ready" => Ok(Self::NotReady),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for ReadyResponseStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for ReadyResponseStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for ReadyResponseStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+///`RebuildGraphResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "chunks": {
+///      "description": "Number of chunks the delta graph was rebuilt from.",
+///      "type": "integer"
+///    },
+///    "rebuilt": {
+///      "type": "boolean",
+///      "enum": [
+///        true
+///      ]
+///    },
+///    "wall_ms": {
+///      "description": "Wall-clock rebuild time in milliseconds.",
+///      "type": "integer",
+///      "format": "int64"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct RebuildGraphResponse {
+    ///Number of chunks the delta graph was rebuilt from.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub chunks: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub rebuilt: ::std::option::Option<bool>,
+    ///Wall-clock rebuild time in milliseconds.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub wall_ms: ::std::option::Option<i64>,
+}
+impl ::std::convert::From<&RebuildGraphResponse> for RebuildGraphResponse {
+    fn from(value: &RebuildGraphResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for RebuildGraphResponse {
+    fn default() -> Self {
+        Self {
+            chunks: Default::default(),
+            rebuilt: Default::default(),
+            wall_ms: Default::default(),
+        }
+    }
+}
+///`RestoreBackupRequest`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "required": [
+///    "dest_index"
+///  ],
+///  "properties": {
+///    "dest_index": {
+///      "description": "Destination index within the path tenant. The destination directory must be empty -- restore refuses to overwrite existing data.",
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct RestoreBackupRequest {
+    ///Destination index within the path tenant. The destination directory must be empty -- restore refuses to overwrite existing data.
+    pub dest_index: ::std::string::String,
+}
+impl ::std::convert::From<&RestoreBackupRequest> for RestoreBackupRequest {
+    fn from(value: &RestoreBackupRequest) -> Self {
+        value.clone()
+    }
+}
+///`RestoreBackupResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "index_id": {
+///      "type": "string"
+///    },
+///    "status": {
+///      "type": "string",
+///      "enum": [
+///        "restored"
+///      ]
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct RestoreBackupResponse {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub index_id: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub status: ::std::option::Option<RestoreBackupResponseStatus>,
+}
+impl ::std::convert::From<&RestoreBackupResponse> for RestoreBackupResponse {
+    fn from(value: &RestoreBackupResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for RestoreBackupResponse {
+    fn default() -> Self {
+        Self {
+            index_id: Default::default(),
+            status: Default::default(),
+        }
+    }
+}
+///`RestoreBackupResponseStatus`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "string",
+///  "enum": [
+///    "restored"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum RestoreBackupResponseStatus {
+    #[serde(rename = "restored")]
+    Restored,
+}
+impl ::std::convert::From<&Self> for RestoreBackupResponseStatus {
+    fn from(value: &RestoreBackupResponseStatus) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for RestoreBackupResponseStatus {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Restored => f.write_str("restored"),
+        }
+    }
+}
+impl ::std::str::FromStr for RestoreBackupResponseStatus {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "restored" => Ok(Self::Restored),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for RestoreBackupResponseStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for RestoreBackupResponseStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for RestoreBackupResponseStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+///`SearchFilter`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "equals": {
+///      "description": "Generic field-equality filter over ChunkMetadata fields. Every\nentry must match for a chunk to pass (AND semantics). An empty\nor absent map matches all chunks. An unknown key excludes all\nchunks (defensive default).\n\nSupported keys: author, author_email, title, url, content_type,\ncontent_id, thread_id, source_type, source_id, source_name,\nconnector_id, repo_id, file_path, commit_sha, owner_user_id,\nresource_id, external_id, shared (\"true\"/\"false\"),\ndocument_id (decimal string).\n",
+///      "type": "object",
+///      "additionalProperties": {
+///        "type": "string"
+///      },
+///      "example": {
+///        "author": "alice",
+///        "content_type": "email"
+///      }
+///    },
+///    "exclude_external_ids": {
+///      "description": "Removes chunks whose external ID is in this list. Use case:\nstrip well-known synthetic docs (e.g. \"__seed__\") from\nresults.\n",
+///      "type": "array",
+///      "items": {
+///        "type": "string"
+///      }
+///    },
+///    "metadata_filter": {
+///      "description": "Requires each key/value to match the chunk's sidecar\nmetadata exactly. Keys absent from the chunk's sidecar fail\nthe filter. Empty/absent map disables this filter.\n",
+///      "type": "object",
+///      "additionalProperties": true
+///    },
+///    "omit_text": {
+///      "description": "Drops the chunk text from every result. Off by default, so\nan existing client sees exactly what it saw before. Worth\nsetting for a caller that already holds the text -- a RAG\npipeline reading from its own store, or a reranking stage\nkeyed on ids. At k=10, text is 75% of the response body;\nskipping it also skips the per-result zstd decompression of\nthe chunk text store, not just the bytes on the wire.\n",
+///      "default": false,
+///      "type": "boolean"
+///    },
+///    "repo_ids": {
+///      "description": "Filter results to only include chunks from these repository IDs.\nIf empty, no filtering is applied.\n",
+///      "type": "array",
+///      "items": {
+///        "type": "string"
+///      }
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct SearchFilter {
+    /// Generic field-equality filter over ChunkMetadata fields. Every
+    /// entry must match for a chunk to pass (AND semantics). An empty
+    /// or absent map matches all chunks. An unknown key excludes all
+    /// chunks (defensive default).
+    ///
+    /// Supported keys: author, author_email, title, url, content_type,
+    /// content_id, thread_id, source_type, source_id, source_name,
+    /// connector_id, repo_id, file_path, commit_sha, owner_user_id,
+    /// resource_id, external_id, shared ("true"/"false"),
+    /// document_id (decimal string).
+    #[serde(
+        default,
+        skip_serializing_if = ":: std :: collections :: HashMap::is_empty"
+    )]
+    pub equals: ::std::collections::HashMap<::std::string::String, ::std::string::String>,
+    /// Removes chunks whose external ID is in this list. Use case:
+    /// strip well-known synthetic docs (e.g. "__seed__") from
+    /// results.
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub exclude_external_ids: ::std::vec::Vec<::std::string::String>,
+    /// Requires each key/value to match the chunk's sidecar
+    /// metadata exactly. Keys absent from the chunk's sidecar fail
+    /// the filter. Empty/absent map disables this filter.
+    #[serde(default, skip_serializing_if = "::serde_json::Map::is_empty")]
+    pub metadata_filter: ::serde_json::Map<::std::string::String, ::serde_json::Value>,
+    /// Drops the chunk text from every result. Off by default, so
+    /// an existing client sees exactly what it saw before. Worth
+    /// setting for a caller that already holds the text -- a RAG
+    /// pipeline reading from its own store, or a reranking stage
+    /// keyed on ids. At k=10, text is 75% of the response body;
+    /// skipping it also skips the per-result zstd decompression of
+    /// the chunk text store, not just the bytes on the wire.
+    #[serde(default)]
+    pub omit_text: bool,
+    /// Filter results to only include chunks from these repository IDs.
+    /// If empty, no filtering is applied.
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub repo_ids: ::std::vec::Vec<::std::string::String>,
+}
+impl ::std::convert::From<&SearchFilter> for SearchFilter {
+    fn from(value: &SearchFilter) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for SearchFilter {
+    fn default() -> Self {
+        Self {
+            equals: Default::default(),
+            exclude_external_ids: Default::default(),
+            metadata_filter: Default::default(),
+            omit_text: Default::default(),
+            repo_ids: Default::default(),
+        }
+    }
+}
+///`SearchRequest`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "candidate_k": {
+///      "description": "Size of the first-stage candidate pool fed to the reranker. Effective\nonly when `rerank=true`. Defaults to `max(4*k, 50)`. Server clamps to\n`[k, 1000]`.\n",
+///      "type": "integer"
+///    },
+///    "ef_search": {
+///      "description": "Per-query HNSW search breadth (candidate list size). 0 (the\ndefault) uses the server default. Clamped to a maximum of\n2000.\n",
+///      "type": "integer"
+///    },
+///    "filter": {
+///      "$ref": "#/definitions/SearchFilter"
+///    },
+///    "hybrid": {
+///      "description": "Fuses the dense (semantic) results with a BM25 lexical\nranking via Reciprocal Rank Fusion (RRF), so rare-token /\nkeyword matches surface alongside semantic ones. Applies to\ntext `query` searches only -- ignored for vector-only\nrequests. Default false = dense-only. Safe to flip: falls\nback to dense-only results if the lexical index can't be\nbuilt.\n",
+///      "default": false,
+///      "type": "boolean"
+///    },
+///    "k": {
+///      "description": "Maximum number of results to return.",
+///      "default": 10,
+///      "type": "integer"
+///    },
+///    "query": {
+///      "description": "Text query for semantic search.",
+///      "type": "string"
+///    },
+///    "rerank": {
+///      "description": "When true, rescore the top-`candidate_k` HNSW candidates with the\nserver-configured cross-encoder reranker and return the top-`rerank_k`\n(or top-`k` if `rerank_k` is unset) by reranker score. Silently no-op\nwhen the server has no reranker configured (`--reranker-url` unset),\nso flipping this on a non-rerank-aware deployment is safe.\n\nReranking only applies to the text-`query` path. Vector-only\nrequests ignore this flag (no text query to feed the cross-encoder).\n",
+///      "default": false,
+///      "type": "boolean"
+///    },
+///    "rerank_k": {
+///      "description": "Number of results to return AFTER reranking. Effective only when\n`rerank=true`. Defaults to `k`.\n",
+///      "type": "integer"
+///    },
+///    "vector": {
+///      "description": "Raw embedding vector for nearest-neighbor search. Mutually\nexclusive with `vector_b64` -- set one or the other, never\nboth.\n",
+///      "type": "array",
+///      "items": {
+///        "type": "number",
+///        "format": "float"
+///      }
+///    },
+///    "vector_b64": {
+///      "description": "The query vector as base64-encoded little-endian float32,\nthe same encoding accepted on ingest -- an alternative to\n`vector` that is cheaper to decode (query JSON decoding\nmeasured at 17.5% of server CPU under load). Mutually\nexclusive with `vector` -- set one or the other, never both.\n",
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct SearchRequest {
+    /// Size of the first-stage candidate pool fed to the reranker. Effective
+    /// only when `rerank=true`. Defaults to `max(4*k, 50)`. Server clamps to
+    /// `[k, 1000]`.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub candidate_k: ::std::option::Option<i64>,
+    /// Per-query HNSW search breadth (candidate list size). 0 (the
+    /// default) uses the server default. Clamped to a maximum of
+    /// 2000.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub ef_search: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub filter: ::std::option::Option<SearchFilter>,
+    /// Fuses the dense (semantic) results with a BM25 lexical
+    /// ranking via Reciprocal Rank Fusion (RRF), so rare-token /
+    /// keyword matches surface alongside semantic ones. Applies to
+    /// text `query` searches only -- ignored for vector-only
+    /// requests. Default false = dense-only. Safe to flip: falls
+    /// back to dense-only results if the lexical index can't be
+    /// built.
+    #[serde(default)]
+    pub hybrid: bool,
+    ///Maximum number of results to return.
+    #[serde(default = "defaults::default_u64::<i64, 10>")]
+    pub k: i64,
+    ///Text query for semantic search.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub query: ::std::option::Option<::std::string::String>,
+    /// When true, rescore the top-`candidate_k` HNSW candidates with the
+    /// server-configured cross-encoder reranker and return the top-`rerank_k`
+    /// (or top-`k` if `rerank_k` is unset) by reranker score. Silently no-op
+    /// when the server has no reranker configured (`--reranker-url` unset),
+    /// so flipping this on a non-rerank-aware deployment is safe.
+    ///
+    /// Reranking only applies to the text-`query` path. Vector-only
+    /// requests ignore this flag (no text query to feed the cross-encoder).
+    #[serde(default)]
+    pub rerank: bool,
+    /// Number of results to return AFTER reranking. Effective only when
+    /// `rerank=true`. Defaults to `k`.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub rerank_k: ::std::option::Option<i64>,
+    /// Raw embedding vector for nearest-neighbor search. Mutually
+    /// exclusive with `vector_b64` -- set one or the other, never
+    /// both.
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub vector: ::std::vec::Vec<f32>,
+    /// The query vector as base64-encoded little-endian float32,
+    /// the same encoding accepted on ingest -- an alternative to
+    /// `vector` that is cheaper to decode (query JSON decoding
+    /// measured at 17.5% of server CPU under load). Mutually
+    /// exclusive with `vector` -- set one or the other, never both.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub vector_b64: ::std::option::Option<::std::string::String>,
+}
+impl ::std::convert::From<&SearchRequest> for SearchRequest {
+    fn from(value: &SearchRequest) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for SearchRequest {
+    fn default() -> Self {
+        Self {
+            candidate_k: Default::default(),
+            ef_search: Default::default(),
+            filter: Default::default(),
+            hybrid: Default::default(),
+            k: defaults::default_u64::<i64, 10>(),
+            query: Default::default(),
+            rerank: Default::default(),
+            rerank_k: Default::default(),
+            vector: Default::default(),
+            vector_b64: Default::default(),
+        }
+    }
+}
+///`SearchResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "degraded_shards": {
+///      "description": "Identifiers of degraded shards, when present.",
+///      "type": "array",
+///      "items": {
+///        "type": "string"
+///      }
+///    },
+///    "partial": {
+///      "description": "Whether one or more shards did not return complete results.",
+///      "type": "boolean"
+///    },
+///    "rerank_applied": {
+///      "description": "Whether the server applied reranking. May be absent on older servers or when reranking was not requested.",
+///      "type": "boolean"
+///    },
+///    "results": {
+///      "type": "array",
+///      "items": {
+///        "$ref": "#/definitions/SearchResult"
+///      }
+///    },
+///    "shards_ok": {
+///      "description": "Shards that returned complete results.",
+///      "type": "integer"
+///    },
+///    "shards_total": {
+///      "description": "Total shards targeted by a sharded search.",
+///      "type": "integer"
+///    },
+///    "total": {
+///      "type": "integer"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct SearchResponse {
+    ///Identifiers of degraded shards, when present.
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub degraded_shards: ::std::vec::Vec<::std::string::String>,
+    ///Whether one or more shards did not return complete results.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub partial: ::std::option::Option<bool>,
+    ///Whether the server applied reranking. May be absent on older servers or when reranking was not requested.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub rerank_applied: ::std::option::Option<bool>,
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub results: ::std::vec::Vec<SearchResult>,
+    ///Shards that returned complete results.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub shards_ok: ::std::option::Option<i64>,
+    ///Total shards targeted by a sharded search.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub shards_total: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub total: ::std::option::Option<i64>,
+}
+impl ::std::convert::From<&SearchResponse> for SearchResponse {
+    fn from(value: &SearchResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for SearchResponse {
+    fn default() -> Self {
+        Self {
+            degraded_shards: Default::default(),
+            partial: Default::default(),
+            rerank_applied: Default::default(),
+            results: Default::default(),
+            shards_ok: Default::default(),
+            shards_total: Default::default(),
+            total: Default::default(),
+        }
+    }
+}
+///`SearchResult`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "id": {
+///      "description": "Document identifier. Returns the client-provided external ID\nwhen available, otherwise falls back to the integer chunk index\nformatted as a string.\n",
+///      "type": "string"
+///    },
+///    "metadata": {
+///      "description": "Chunk metadata merged with arbitrary user metadata.",
+///      "type": "object",
+///      "properties": {
+///        "chunk_index": {
+///          "description": "Chunk index within the document.",
+///          "type": "integer"
+///        },
+///        "commit_sha": {
+///          "description": "Git commit SHA.",
+///          "type": "string"
+///        },
+///        "document_id": {
+///          "description": "Internal document ID.",
+///          "type": "integer"
+///        },
+///        "file_path": {
+///          "description": "File path within the repository.",
+///          "type": "string"
+///        },
+///        "repo_id": {
+///          "description": "Repository ID for RBAC filtering.",
+///          "type": "string"
+///        }
+///      },
+///      "additionalProperties": {}
+///    },
+///    "rerank_score": {
+///      "description": "Cross-encoder relevance score, in the reranker's native\nscale (typically roughly -10 to 10 for bge-reranker-v2-m3).\nPresent only when the request set `rerank=true` AND the\nserver applied the reranker successfully. Absent when the\nserver has no reranker, the request didn't ask for rerank,\nor the reranker errored and the server fell back to\nfirst-stage results. Clients that want the post-rerank\norder should sort by `rerank_score` when present and fall\nback to `score` otherwise.\n",
+///      "type": "number",
+///      "format": "float"
+///    },
+///    "score": {
+///      "description": "First-stage cosine similarity (higher is better). Always\npopulated, regardless of whether reranking ran. Clients can\nrely on this single scale across rerank and non-rerank\nrequests.\n",
+///      "type": "number",
+///      "format": "float"
+///    },
+///    "text": {
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct SearchResult {
+    /// Document identifier. Returns the client-provided external ID
+    /// when available, otherwise falls back to the integer chunk index
+    /// formatted as a string.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub id: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub metadata: ::std::option::Option<SearchResultMetadata>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub rerank_score: ::std::option::Option<f32>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub score: ::std::option::Option<f32>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub text: ::std::option::Option<::std::string::String>,
+}
+impl ::std::convert::From<&SearchResult> for SearchResult {
+    fn from(value: &SearchResult) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for SearchResult {
+    fn default() -> Self {
+        Self {
+            id: Default::default(),
+            metadata: Default::default(),
+            rerank_score: Default::default(),
+            score: Default::default(),
+            text: Default::default(),
+        }
+    }
+}
+///Chunk metadata merged with arbitrary user metadata.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "Chunk metadata merged with arbitrary user metadata.",
+///  "type": "object",
+///  "properties": {
+///    "chunk_index": {
+///      "description": "Chunk index within the document.",
+///      "type": "integer"
+///    },
+///    "commit_sha": {
+///      "description": "Git commit SHA.",
+///      "type": "string"
+///    },
+///    "document_id": {
+///      "description": "Internal document ID.",
+///      "type": "integer"
+///    },
+///    "file_path": {
+///      "description": "File path within the repository.",
+///      "type": "string"
+///    },
+///    "repo_id": {
+///      "description": "Repository ID for RBAC filtering.",
+///      "type": "string"
+///    }
+///  },
+///  "additionalProperties": {}
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct SearchResultMetadata {
+    ///Chunk index within the document.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub chunk_index: ::std::option::Option<i64>,
+    ///Git commit SHA.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub commit_sha: ::std::option::Option<::std::string::String>,
+    ///Internal document ID.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub document_id: ::std::option::Option<i64>,
+    ///File path within the repository.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub file_path: ::std::option::Option<::std::string::String>,
+    ///Repository ID for RBAC filtering.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub repo_id: ::std::option::Option<::std::string::String>,
+    #[serde(flatten)]
+    pub extra: ::serde_json::Map<::std::string::String, ::serde_json::Value>,
+}
+impl ::std::convert::From<&SearchResultMetadata> for SearchResultMetadata {
+    fn from(value: &SearchResultMetadata) -> Self {
+        value.clone()
+    }
+}
+///`SharedIndexListResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "indexes": {
+///      "type": "array",
+///      "items": {
+///        "$ref": "#/definitions/IndexInfo"
+///      }
+///    },
+///    "org_id": {
+///      "type": "string"
+///    },
+///    "total": {
+///      "type": "integer"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct SharedIndexListResponse {
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub indexes: ::std::vec::Vec<IndexInfo>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub org_id: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub total: ::std::option::Option<i64>,
+}
+impl ::std::convert::From<&SharedIndexListResponse> for SharedIndexListResponse {
+    fn from(value: &SharedIndexListResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for SharedIndexListResponse {
+    fn default() -> Self {
+        Self {
+            indexes: Default::default(),
+            org_id: Default::default(),
+            total: Default::default(),
+        }
+    }
+}
+///`SwitchEmbeddingModelRequest`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "required": [
+///    "dimension",
+///    "embedding_backend",
+///    "model"
+///  ],
+///  "properties": {
+///    "api_key": {
+///      "description": "Optional API key for the destination backend. Carried in\nmemory only — never echoed back in the job JSON.\n",
+///      "type": "string"
+///    },
+///    "dimension": {
+///      "description": "Expected output dimension for the destination model.",
+///      "type": "integer",
+///      "maximum": 8192.0,
+///      "minimum": 1.0
+///    },
+///    "embedding_backend": {
+///      "description": "Destination embedding backend. The HTTP API intentionally\nrejects `mock` — it is CLI-only.\n",
+///      "type": "string",
+///      "enum": [
+///        "ollama",
+///        "openai",
+///        "local_onnx"
+///      ]
+///    },
+///    "endpoint_override": {
+///      "description": "Optional URL (ollama / openai) or filesystem path\n(local_onnx) to override the default endpoint. Endpoints\nwith shell metacharacters are rejected.\n",
+///      "type": "string"
+///    },
+///    "model": {
+///      "description": "Destination model identifier.",
+///      "type": "string",
+///      "maxLength": 256,
+///      "pattern": "^[A-Za-z0-9._:/\\-]{1,256}$"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct SwitchEmbeddingModelRequest {
+    /// Optional API key for the destination backend. Carried in
+    /// memory only — never echoed back in the job JSON.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub api_key: ::std::option::Option<::std::string::String>,
+    ///Expected output dimension for the destination model.
+    pub dimension: ::std::num::NonZeroU64,
+    /// Destination embedding backend. The HTTP API intentionally
+    /// rejects `mock` — it is CLI-only.
+    pub embedding_backend: SwitchEmbeddingModelRequestEmbeddingBackend,
+    /// Optional URL (ollama / openai) or filesystem path
+    /// (local_onnx) to override the default endpoint. Endpoints
+    /// with shell metacharacters are rejected.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub endpoint_override: ::std::option::Option<::std::string::String>,
+    ///Destination model identifier.
+    pub model: SwitchEmbeddingModelRequestModel,
+}
+impl ::std::convert::From<&SwitchEmbeddingModelRequest> for SwitchEmbeddingModelRequest {
+    fn from(value: &SwitchEmbeddingModelRequest) -> Self {
+        value.clone()
+    }
+}
+/// Destination embedding backend. The HTTP API intentionally
+/// rejects `mock` — it is CLI-only.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "Destination embedding backend. The HTTP API intentionally\nrejects `mock` — it is CLI-only.\n",
+///  "type": "string",
+///  "enum": [
+///    "ollama",
+///    "openai",
+///    "local_onnx"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum SwitchEmbeddingModelRequestEmbeddingBackend {
+    #[serde(rename = "ollama")]
+    Ollama,
+    #[serde(rename = "openai")]
+    Openai,
+    #[serde(rename = "local_onnx")]
+    LocalOnnx,
+}
+impl ::std::convert::From<&Self> for SwitchEmbeddingModelRequestEmbeddingBackend {
+    fn from(value: &SwitchEmbeddingModelRequestEmbeddingBackend) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for SwitchEmbeddingModelRequestEmbeddingBackend {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Ollama => f.write_str("ollama"),
+            Self::Openai => f.write_str("openai"),
+            Self::LocalOnnx => f.write_str("local_onnx"),
+        }
+    }
+}
+impl ::std::str::FromStr for SwitchEmbeddingModelRequestEmbeddingBackend {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "ollama" => Ok(Self::Ollama),
+            "openai" => Ok(Self::Openai),
+            "local_onnx" => Ok(Self::LocalOnnx),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for SwitchEmbeddingModelRequestEmbeddingBackend {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String>
+    for SwitchEmbeddingModelRequestEmbeddingBackend
+{
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String>
+    for SwitchEmbeddingModelRequestEmbeddingBackend
+{
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+///Destination model identifier.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "Destination model identifier.",
+///  "type": "string",
+///  "maxLength": 256,
+///  "pattern": "^[A-Za-z0-9._:/\\-]{1,256}$"
+///}
+/// ```
+/// </details>
+#[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[serde(transparent)]
+pub struct SwitchEmbeddingModelRequestModel(::std::string::String);
+impl ::std::ops::Deref for SwitchEmbeddingModelRequestModel {
+    type Target = ::std::string::String;
+    fn deref(&self) -> &::std::string::String {
+        &self.0
+    }
+}
+impl ::std::convert::From<SwitchEmbeddingModelRequestModel> for ::std::string::String {
+    fn from(value: SwitchEmbeddingModelRequestModel) -> Self {
+        value.0
+    }
+}
+impl ::std::convert::From<&SwitchEmbeddingModelRequestModel> for SwitchEmbeddingModelRequestModel {
+    fn from(value: &SwitchEmbeddingModelRequestModel) -> Self {
+        value.clone()
+    }
+}
+impl ::std::str::FromStr for SwitchEmbeddingModelRequestModel {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        if value.chars().count() > 256usize {
+            return Err("longer than 256 characters".into());
+        }
+        static PATTERN: ::std::sync::LazyLock<::regress::Regex> =
+            ::std::sync::LazyLock::new(|| {
+                ::regress::Regex::new("^[A-Za-z0-9._:/\\-]{1,256}$").unwrap()
+            });
+        if PATTERN.find(value).is_none() {
+            return Err("doesn't match pattern \"^[A-Za-z0-9._:/\\-]{1,256}$\"".into());
+        }
+        Ok(Self(value.to_string()))
+    }
+}
+impl ::std::convert::TryFrom<&str> for SwitchEmbeddingModelRequestModel {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for SwitchEmbeddingModelRequestModel {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for SwitchEmbeddingModelRequestModel {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for SwitchEmbeddingModelRequestModel {
+    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    where
+        D: ::serde::Deserializer<'de>,
+    {
+        ::std::string::String::deserialize(deserializer)?
+            .parse()
+            .map_err(|e: self::error::ConversionError| {
+                <D::Error as ::serde::de::Error>::custom(e.to_string())
+            })
+    }
+}
+///`SwitchEmbeddingModelResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "job_id": {
+///      "type": "string"
+///    },
+///    "status": {
+///      "type": "string",
+///      "enum": [
+///        "queued"
+///      ]
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct SwitchEmbeddingModelResponse {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub job_id: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub status: ::std::option::Option<SwitchEmbeddingModelResponseStatus>,
+}
+impl ::std::convert::From<&SwitchEmbeddingModelResponse> for SwitchEmbeddingModelResponse {
+    fn from(value: &SwitchEmbeddingModelResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for SwitchEmbeddingModelResponse {
+    fn default() -> Self {
+        Self {
+            job_id: Default::default(),
+            status: Default::default(),
+        }
+    }
+}
+///`SwitchEmbeddingModelResponseStatus`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "string",
+///  "enum": [
+///    "queued"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum SwitchEmbeddingModelResponseStatus {
+    #[serde(rename = "queued")]
+    Queued,
+}
+impl ::std::convert::From<&Self> for SwitchEmbeddingModelResponseStatus {
+    fn from(value: &SwitchEmbeddingModelResponseStatus) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for SwitchEmbeddingModelResponseStatus {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Queued => f.write_str("queued"),
+        }
+    }
+}
+impl ::std::str::FromStr for SwitchEmbeddingModelResponseStatus {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "queued" => Ok(Self::Queued),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for SwitchEmbeddingModelResponseStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for SwitchEmbeddingModelResponseStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for SwitchEmbeddingModelResponseStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+///`SyncDocumentInput`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "metadata": {
+///      "description": "Key-value metadata. Recognized keys include: `repo_id`,\n`file_path`, `commit_sha`, `title`, `author`, `url`,\n`resource_type`, `created_at` (RFC3339), `author_email`,\n`source_id`, `source_name`, `connector_id`, `content_id`,\n`content_type`, `thread_id`.\n",
+///      "type": "object",
+///      "additionalProperties": {
+///        "type": "string"
+///      }
+///    },
+///    "resource_id": {
+///      "description": "Deduplication key. Required when `shared` is true.\n",
+///      "type": "string"
+///    },
+///    "text": {
+///      "description": "Document text content.",
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct SyncDocumentInput {
+    /// Key-value metadata. Recognized keys include: `repo_id`,
+    /// `file_path`, `commit_sha`, `title`, `author`, `url`,
+    /// `resource_type`, `created_at` (RFC3339), `author_email`,
+    /// `source_id`, `source_name`, `connector_id`, `content_id`,
+    /// `content_type`, `thread_id`.
+    #[serde(
+        default,
+        skip_serializing_if = ":: std :: collections :: HashMap::is_empty"
+    )]
+    pub metadata: ::std::collections::HashMap<::std::string::String, ::std::string::String>,
+    /// Deduplication key. Required when `shared` is true.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub resource_id: ::std::option::Option<::std::string::String>,
+    ///Document text content.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub text: ::std::option::Option<::std::string::String>,
+}
+impl ::std::convert::From<&SyncDocumentInput> for SyncDocumentInput {
+    fn from(value: &SyncDocumentInput) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for SyncDocumentInput {
+    fn default() -> Self {
+        Self {
+            metadata: Default::default(),
+            resource_id: Default::default(),
+            text: Default::default(),
+        }
+    }
+}
+///`SyncDocumentsRequest`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "required": [
+///    "documents",
+///    "source_type",
+///    "user_id"
+///  ],
+///  "properties": {
+///    "documents": {
+///      "type": "array",
+///      "items": {
+///        "$ref": "#/definitions/SyncDocumentInput"
+///      },
+///      "minItems": 1
+///    },
+///    "shared": {
+///      "description": "When true, documents are added to a shared org-level index with\ndeduplication by `resource_id`. When false, documents go to the\nuser's personal index.\n",
+///      "default": false,
+///      "type": "boolean"
+///    },
+///    "source_type": {
+///      "description": "Integration source type (e.g. `github`, `confluence`, `slack`,\n`gmail`, `gdocs`).\n",
+///      "type": "string"
+///    },
+///    "user_id": {
+///      "description": "ID of the user performing the sync.",
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct SyncDocumentsRequest {
+    pub documents: ::std::vec::Vec<SyncDocumentInput>,
+    /// When true, documents are added to a shared org-level index with
+    /// deduplication by `resource_id`. When false, documents go to the
+    /// user's personal index.
+    #[serde(default)]
+    pub shared: bool,
+    /// Integration source type (e.g. `github`, `confluence`, `slack`,
+    /// `gmail`, `gdocs`).
+    pub source_type: ::std::string::String,
+    ///ID of the user performing the sync.
+    pub user_id: ::std::string::String,
+}
+impl ::std::convert::From<&SyncDocumentsRequest> for SyncDocumentsRequest {
+    fn from(value: &SyncDocumentsRequest) -> Self {
+        value.clone()
+    }
+}
+///`SyncDocumentsResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "index_type": {
+///      "type": "string",
+///      "enum": [
+///        "personal",
+///        "shared"
+///      ]
+///    },
+///    "org_id": {
+///      "type": "string"
+///    },
+///    "source_type": {
+///      "type": "string"
+///    },
+///    "synced": {
+///      "type": "integer"
+///    },
+///    "user_id": {
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct SyncDocumentsResponse {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub index_type: ::std::option::Option<SyncDocumentsResponseIndexType>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub org_id: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub source_type: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub synced: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub user_id: ::std::option::Option<::std::string::String>,
+}
+impl ::std::convert::From<&SyncDocumentsResponse> for SyncDocumentsResponse {
+    fn from(value: &SyncDocumentsResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for SyncDocumentsResponse {
+    fn default() -> Self {
+        Self {
+            index_type: Default::default(),
+            org_id: Default::default(),
+            source_type: Default::default(),
+            synced: Default::default(),
+            user_id: Default::default(),
+        }
+    }
+}
+///`SyncDocumentsResponseIndexType`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "string",
+///  "enum": [
+///    "personal",
+///    "shared"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum SyncDocumentsResponseIndexType {
+    #[serde(rename = "personal")]
+    Personal,
+    #[serde(rename = "shared")]
+    Shared,
+}
+impl ::std::convert::From<&Self> for SyncDocumentsResponseIndexType {
+    fn from(value: &SyncDocumentsResponseIndexType) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for SyncDocumentsResponseIndexType {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Personal => f.write_str("personal"),
+            Self::Shared => f.write_str("shared"),
+        }
+    }
+}
+impl ::std::str::FromStr for SyncDocumentsResponseIndexType {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "personal" => Ok(Self::Personal),
+            "shared" => Ok(Self::Shared),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for SyncDocumentsResponseIndexType {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for SyncDocumentsResponseIndexType {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for SyncDocumentsResponseIndexType {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+///`TenantDetailResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "created_at": {
+///      "type": "string",
+///      "format": "date-time"
+///    },
+///    "id": {
+///      "type": "string"
+///    },
+///    "name": {
+///      "type": "string"
+///    },
+///    "updated_at": {
+///      "type": "string",
+///      "format": "date-time"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct TenantDetailResponse {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub created_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub id: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub name: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub updated_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+}
+impl ::std::convert::From<&TenantDetailResponse> for TenantDetailResponse {
+    fn from(value: &TenantDetailResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for TenantDetailResponse {
+    fn default() -> Self {
+        Self {
+            created_at: Default::default(),
+            id: Default::default(),
+            name: Default::default(),
+            updated_at: Default::default(),
+        }
+    }
+}
+/// One element of the tenant listing. This is NOT TenantDetailResponse:
+/// the listing enriches each tenant with `index_count` so admin UIs
+/// avoid one request per tenant, and includes the sanitized metadata
+/// map. GET /v1/tenants/{tenantID} sends neither field.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "One element of the tenant listing. This is NOT TenantDetailResponse:\nthe listing enriches each tenant with `index_count` so admin UIs\navoid one request per tenant, and includes the sanitized metadata\nmap. GET /v1/tenants/{tenantID} sends neither field.\n",
+///  "type": "object",
+///  "properties": {
+///    "created_at": {
+///      "type": "string",
+///      "format": "date-time"
+///    },
+///    "id": {
+///      "type": "string"
+///    },
+///    "index_count": {
+///      "description": "Number of indexes owned by this tenant. Best-effort: a failed\nlookup reports 0 for that tenant rather than failing the listing.\n",
+///      "type": "integer"
+///    },
+///    "metadata": {
+///      "description": "Operator-set tenant metadata, with any embedded credentials\nmasked. Absent when the tenant has none.\n",
+///      "type": "object",
+///      "additionalProperties": {
+///        "type": "string"
+///      }
+///    },
+///    "name": {
+///      "type": "string"
+///    },
+///    "updated_at": {
+///      "type": "string",
+///      "format": "date-time"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct TenantListEntry {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub created_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub id: ::std::option::Option<::std::string::String>,
+    /// Number of indexes owned by this tenant. Best-effort: a failed
+    /// lookup reports 0 for that tenant rather than failing the listing.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub index_count: ::std::option::Option<i64>,
+    /// Operator-set tenant metadata, with any embedded credentials
+    /// masked. Absent when the tenant has none.
+    #[serde(
+        default,
+        skip_serializing_if = ":: std :: collections :: HashMap::is_empty"
+    )]
+    pub metadata: ::std::collections::HashMap<::std::string::String, ::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub name: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub updated_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+}
+impl ::std::convert::From<&TenantListEntry> for TenantListEntry {
+    fn from(value: &TenantListEntry) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for TenantListEntry {
+    fn default() -> Self {
+        Self {
+            created_at: Default::default(),
+            id: Default::default(),
+            index_count: Default::default(),
+            metadata: Default::default(),
+            name: Default::default(),
+            updated_at: Default::default(),
+        }
+    }
+}
+///`TenantResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "created_at": {
+///      "type": "string",
+///      "format": "date-time"
+///    },
+///    "id": {
+///      "type": "string"
+///    },
+///    "name": {
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct TenantResponse {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub created_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub id: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub name: ::std::option::Option<::std::string::String>,
+}
+impl ::std::convert::From<&TenantResponse> for TenantResponse {
+    fn from(value: &TenantResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for TenantResponse {
+    fn default() -> Self {
+        Self {
+            created_at: Default::default(),
+            id: Default::default(),
+            name: Default::default(),
+        }
+    }
+}
+///`UpdateIndexRequest`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "approximate": {
+///      "description": "When true, enables approximate-only PQ-mode search: the exact\nrerank step is skipped (TwoLevelSearcher.RerankRatio = 0).\nRecall drops ~1-2%; latency drops 10-50x on the rerank-bound\npath. No-op for non-PQ compression modes. Change propagates to\na loaded LiveIndex immediately — no restart required.\n",
+///      "type": "boolean"
+///    },
+///    "compression": {
+///      "description": "Advisory compression preference for the next compaction. Updating\nthis field does NOT migrate existing on-disk data — it only sets\nthe mode that LiveIndex.Compact will use the next time it runs.\nTo migrate existing data immediately, run `graphann recompact`\noffline or trigger a manual compaction.\n",
+///      "type": "string",
+///      "enum": [
+///        "",
+///        "scalar",
+///        "binary",
+///        "pq",
+///        "recompute"
+///      ]
+///    },
+///    "description": {
+///      "description": "New description.",
+///      "type": "string"
+///    },
+///    "embedding_api_key_env": {
+///      "description": "ENV VAR NAME holding the backend key -- never send the key\nitself in this field.\n",
+///      "type": "string"
+///    },
+///    "embedding_backend": {
+///      "description": "Per-index embedding backend override. Remote backends only --\nper-index local_onnx instances are deliberately unsupported;\nuse the process embedder for local models. Setting this to \"\"\nclears the override back to the process-wide embedder.\n",
+///      "type": "string",
+///      "enum": [
+///        "",
+///        "ollama",
+///        "openai"
+///      ]
+///    },
+///    "embedding_dimension": {
+///      "description": "Expected output dimension for the per-index embedding override.",
+///      "type": "integer"
+///    },
+///    "embedding_endpoint": {
+///      "description": "Optional override of the backend base URL. SSRF-validated at\nPATCH time (public http/https hosts only) and re-guarded at\nconnect time, so it cannot point at loopback/RFC1918/metadata\nranges.\n",
+///      "type": "string"
+///    },
+///    "embedding_model": {
+///      "description": "Backend model identifier (e.g. \"text-embedding-3-small\",\n\"intfloat/multilingual-e5-small\"). e5-family models get the\nquery:/passage: intent prefixes applied automatically by the\nopenai backend preset.\n",
+///      "type": "string"
+///    },
+///    "name": {
+///      "description": "New index name.",
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct UpdateIndexRequest {
+    /// When true, enables approximate-only PQ-mode search: the exact
+    /// rerank step is skipped (TwoLevelSearcher.RerankRatio = 0).
+    /// Recall drops ~1-2%; latency drops 10-50x on the rerank-bound
+    /// path. No-op for non-PQ compression modes. Change propagates to
+    /// a loaded LiveIndex immediately — no restart required.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub approximate: ::std::option::Option<bool>,
+    /// Advisory compression preference for the next compaction. Updating
+    /// this field does NOT migrate existing on-disk data — it only sets
+    /// the mode that LiveIndex.Compact will use the next time it runs.
+    /// To migrate existing data immediately, run `graphann recompact`
+    /// offline or trigger a manual compaction.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub compression: ::std::option::Option<UpdateIndexRequestCompression>,
+    ///New description.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub description: ::std::option::Option<::std::string::String>,
+    /// ENV VAR NAME holding the backend key -- never send the key
+    /// itself in this field.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub embedding_api_key_env: ::std::option::Option<::std::string::String>,
+    /// Per-index embedding backend override. Remote backends only --
+    /// per-index local_onnx instances are deliberately unsupported;
+    /// use the process embedder for local models. Setting this to ""
+    /// clears the override back to the process-wide embedder.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub embedding_backend: ::std::option::Option<UpdateIndexRequestEmbeddingBackend>,
+    ///Expected output dimension for the per-index embedding override.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub embedding_dimension: ::std::option::Option<i64>,
+    /// Optional override of the backend base URL. SSRF-validated at
+    /// PATCH time (public http/https hosts only) and re-guarded at
+    /// connect time, so it cannot point at loopback/RFC1918/metadata
+    /// ranges.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub embedding_endpoint: ::std::option::Option<::std::string::String>,
+    /// Backend model identifier (e.g. "text-embedding-3-small",
+    /// "intfloat/multilingual-e5-small"). e5-family models get the
+    /// query:/passage: intent prefixes applied automatically by the
+    /// openai backend preset.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub embedding_model: ::std::option::Option<::std::string::String>,
+    ///New index name.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub name: ::std::option::Option<::std::string::String>,
+}
+impl ::std::convert::From<&UpdateIndexRequest> for UpdateIndexRequest {
+    fn from(value: &UpdateIndexRequest) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for UpdateIndexRequest {
+    fn default() -> Self {
+        Self {
+            approximate: Default::default(),
+            compression: Default::default(),
+            description: Default::default(),
+            embedding_api_key_env: Default::default(),
+            embedding_backend: Default::default(),
+            embedding_dimension: Default::default(),
+            embedding_endpoint: Default::default(),
+            embedding_model: Default::default(),
+            name: Default::default(),
+        }
+    }
+}
+/// Advisory compression preference for the next compaction. Updating
+/// this field does NOT migrate existing on-disk data — it only sets
+/// the mode that LiveIndex.Compact will use the next time it runs.
+/// To migrate existing data immediately, run `graphann recompact`
+/// offline or trigger a manual compaction.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "Advisory compression preference for the next compaction. Updating\nthis field does NOT migrate existing on-disk data — it only sets\nthe mode that LiveIndex.Compact will use the next time it runs.\nTo migrate existing data immediately, run `graphann recompact`\noffline or trigger a manual compaction.\n",
+///  "type": "string",
+///  "enum": [
+///    "",
+///    "scalar",
+///    "binary",
+///    "pq",
+///    "recompute"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum UpdateIndexRequestCompression {
+    #[serde(rename = "")]
+    X,
+    #[serde(rename = "scalar")]
+    Scalar,
+    #[serde(rename = "binary")]
+    Binary,
+    #[serde(rename = "pq")]
+    Pq,
+    #[serde(rename = "recompute")]
+    Recompute,
+}
+impl ::std::convert::From<&Self> for UpdateIndexRequestCompression {
+    fn from(value: &UpdateIndexRequestCompression) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for UpdateIndexRequestCompression {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::X => f.write_str(""),
+            Self::Scalar => f.write_str("scalar"),
+            Self::Binary => f.write_str("binary"),
+            Self::Pq => f.write_str("pq"),
+            Self::Recompute => f.write_str("recompute"),
+        }
+    }
+}
+impl ::std::str::FromStr for UpdateIndexRequestCompression {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "" => Ok(Self::X),
+            "scalar" => Ok(Self::Scalar),
+            "binary" => Ok(Self::Binary),
+            "pq" => Ok(Self::Pq),
+            "recompute" => Ok(Self::Recompute),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for UpdateIndexRequestCompression {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for UpdateIndexRequestCompression {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for UpdateIndexRequestCompression {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+/// Per-index embedding backend override. Remote backends only --
+/// per-index local_onnx instances are deliberately unsupported;
+/// use the process embedder for local models. Setting this to ""
+/// clears the override back to the process-wide embedder.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "Per-index embedding backend override. Remote backends only --\nper-index local_onnx instances are deliberately unsupported;\nuse the process embedder for local models. Setting this to \"\"\nclears the override back to the process-wide embedder.\n",
+///  "type": "string",
+///  "enum": [
+///    "",
+///    "ollama",
+///    "openai"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum UpdateIndexRequestEmbeddingBackend {
+    #[serde(rename = "")]
+    X,
+    #[serde(rename = "ollama")]
+    Ollama,
+    #[serde(rename = "openai")]
+    Openai,
+}
+impl ::std::convert::From<&Self> for UpdateIndexRequestEmbeddingBackend {
+    fn from(value: &UpdateIndexRequestEmbeddingBackend) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for UpdateIndexRequestEmbeddingBackend {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::X => f.write_str(""),
+            Self::Ollama => f.write_str("ollama"),
+            Self::Openai => f.write_str("openai"),
+        }
+    }
+}
+impl ::std::str::FromStr for UpdateIndexRequestEmbeddingBackend {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "" => Ok(Self::X),
+            "ollama" => Ok(Self::Ollama),
+            "openai" => Ok(Self::Openai),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for UpdateIndexRequestEmbeddingBackend {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for UpdateIndexRequestEmbeddingBackend {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for UpdateIndexRequestEmbeddingBackend {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+///`UpsertResourceRequest`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "required": [
+///    "text"
+///  ],
+///  "properties": {
+///    "commit_sha": {
+///      "type": "string"
+///    },
+///    "external_id": {
+///      "description": "Optional stable external ID (e.g. document UUID). Passed through to chunk metadata.",
+///      "type": "string"
+///    },
+///    "file_path": {
+///      "type": "string"
+///    },
+///    "metadata": {
+///      "description": "Optional key/value metadata attached to all chunks.",
+///      "type": "object",
+///      "additionalProperties": {
+///        "type": "string"
+///      }
+///    },
+///    "owner_user_id": {
+///      "type": "string"
+///    },
+///    "repo_id": {
+///      "type": "string"
+///    },
+///    "source_type": {
+///      "type": "string"
+///    },
+///    "text": {
+///      "description": "Full text content for this resource version.",
+///      "type": "string"
+///    },
+///    "title": {
+///      "type": "string"
+///    },
+///    "url": {
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct UpsertResourceRequest {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub commit_sha: ::std::option::Option<::std::string::String>,
+    ///Optional stable external ID (e.g. document UUID). Passed through to chunk metadata.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub external_id: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub file_path: ::std::option::Option<::std::string::String>,
+    ///Optional key/value metadata attached to all chunks.
+    #[serde(
+        default,
+        skip_serializing_if = ":: std :: collections :: HashMap::is_empty"
+    )]
+    pub metadata: ::std::collections::HashMap<::std::string::String, ::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub owner_user_id: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub repo_id: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub source_type: ::std::option::Option<::std::string::String>,
+    ///Full text content for this resource version.
+    pub text: ::std::string::String,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub title: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub url: ::std::option::Option<::std::string::String>,
+}
+impl ::std::convert::From<&UpsertResourceRequest> for UpsertResourceRequest {
+    fn from(value: &UpsertResourceRequest) -> Self {
+        value.clone()
+    }
+}
+///`UpsertResourceResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "chunks_added": {
+///      "description": "Number of new chunks created.",
+///      "type": "integer"
+///    },
+///    "chunks_tombstoned": {
+///      "description": "Number of previously-live chunks now tombstoned (reclaimed at next compaction).",
+///      "type": "integer"
+///    },
+///    "index_id": {
+///      "type": "string"
+///    },
+///    "operation": {
+///      "description": "`create` when no prior chunks existed; `update` when old chunks were tombstoned.",
+///      "type": "string",
+///      "enum": [
+///        "create",
+///        "update"
+///      ]
+///    },
+///    "resource_id": {
+///      "description": "The resource ID that was upserted.",
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct UpsertResourceResponse {
+    ///Number of new chunks created.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub chunks_added: ::std::option::Option<i64>,
+    ///Number of previously-live chunks now tombstoned (reclaimed at next compaction).
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub chunks_tombstoned: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub index_id: ::std::option::Option<::std::string::String>,
+    ///`create` when no prior chunks existed; `update` when old chunks were tombstoned.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub operation: ::std::option::Option<UpsertResourceResponseOperation>,
+    ///The resource ID that was upserted.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub resource_id: ::std::option::Option<::std::string::String>,
+}
+impl ::std::convert::From<&UpsertResourceResponse> for UpsertResourceResponse {
+    fn from(value: &UpsertResourceResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for UpsertResourceResponse {
+    fn default() -> Self {
+        Self {
+            chunks_added: Default::default(),
+            chunks_tombstoned: Default::default(),
+            index_id: Default::default(),
+            operation: Default::default(),
+            resource_id: Default::default(),
+        }
+    }
+}
+///`create` when no prior chunks existed; `update` when old chunks were tombstoned.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "`create` when no prior chunks existed; `update` when old chunks were tombstoned.",
+///  "type": "string",
+///  "enum": [
+///    "create",
+///    "update"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum UpsertResourceResponseOperation {
+    #[serde(rename = "create")]
+    Create,
+    #[serde(rename = "update")]
+    Update,
+}
+impl ::std::convert::From<&Self> for UpsertResourceResponseOperation {
+    fn from(value: &UpsertResourceResponseOperation) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for UpsertResourceResponseOperation {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Create => f.write_str("create"),
+            Self::Update => f.write_str("update"),
+        }
+    }
+}
+impl ::std::str::FromStr for UpsertResourceResponseOperation {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "create" => Ok(Self::Create),
+            "update" => Ok(Self::Update),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for UpsertResourceResponseOperation {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for UpsertResourceResponseOperation {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for UpsertResourceResponseOperation {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+/// Generation of default values for serde.
+pub mod defaults {
+    pub(super) fn default_u64<T, const V: u64>() -> T
+    where
+        T: ::std::convert::TryFrom<u64>,
+        <T as ::std::convert::TryFrom<u64>>::Error: ::std::fmt::Debug,
+    {
+        T::try_from(V).unwrap()
+    }
+}

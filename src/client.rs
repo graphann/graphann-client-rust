@@ -262,6 +262,7 @@ impl ClientBuilder {
                 config: self.config,
                 cache,
                 singleflight,
+                cache_generation: parking_lot::Mutex::new(0),
                 #[cfg(feature = "metrics")]
                 metrics: parking_lot::RwLock::new(None),
             }),
@@ -294,6 +295,7 @@ pub(crate) struct ClientInner {
     pub(crate) config: ClientConfig,
     pub(crate) cache: Option<TtlCache<String, Arc<SearchResponse>>>,
     pub(crate) singleflight: Option<SingleFlight<String, Arc<SearchResponse>>>,
+    pub(crate) cache_generation: parking_lot::Mutex<u64>,
     #[cfg(feature = "metrics")]
     pub(crate) metrics: parking_lot::RwLock<Option<Arc<dyn MetricsHook>>>,
 }
@@ -317,8 +319,10 @@ impl Client {
         *guard = Some(hook);
     }
 
-    /// Helper for callers — invalidates the response cache if any.
+    /// Invalidate all cached responses and isolate subsequent searches from old flights.
     pub fn invalidate_cache(&self) {
+        let mut generation = self.inner.cache_generation.lock();
+        *generation = generation.wrapping_add(1);
         if let Some(c) = &self.inner.cache {
             c.clear();
         }
@@ -349,6 +353,7 @@ impl Client {
                 config,
                 cache: None,
                 singleflight: None,
+                cache_generation: parking_lot::Mutex::new(0),
                 #[cfg(feature = "metrics")]
                 metrics,
             }),
@@ -429,6 +434,9 @@ impl Client {
                 Ok(resp) => {
                     let status = resp.status();
                     if status.is_success() || status == StatusCode::NO_CONTENT {
+                        if is_mutation(&method, path) {
+                            self.invalidate_cache();
+                        }
                         let bytes = resp.bytes().await?;
                         #[cfg(feature = "metrics")]
                         self.report_request(method.as_str(), path, Some(status.as_u16()), elapsed);
@@ -583,6 +591,15 @@ impl Client {
         self.inner.cache.as_ref()
     }
 
+    pub(crate) fn cache_search(&self, generation: u64, key: String, value: Arc<SearchResponse>) {
+        let current = self.inner.cache_generation.lock();
+        if *current == generation {
+            if let Some(cache) = self.cache() {
+                cache.put(key, value);
+            }
+        }
+    }
+
     /// Internal helper used by per-namespace methods to fetch the
     /// builder-supplied tenant id, returning a typed builder error when
     /// none was configured.
@@ -596,6 +613,81 @@ impl Client {
     pub(crate) fn singleflight(&self) -> Option<&SingleFlight<String, Arc<SearchResponse>>> {
         self.inner.singleflight.as_ref()
     }
+}
+
+/// Minimal in-tree URL encoder so we don't pull in `urlencoding`.
+/// Encodes RFC3986 reserved sub-delims + `%` + space; leaves the
+/// characters ASCII-alphanumeric / `-_.~` alone.
+pub(crate) fn path_segment(input: &str) -> String {
+    const HEX: &[u8] = b"0123456789ABCDEF";
+    let mut out = String::with_capacity(input.len());
+    for &byte in input.as_bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                out.push(byte as char)
+            }
+            _ => {
+                out.push('%');
+                out.push(HEX[(byte >> 4) as usize] as char);
+                out.push(HEX[(byte & 0xf) as usize] as char);
+            }
+        }
+    }
+    out
+}
+
+fn is_mutation(method: &Method, path: &str) -> bool {
+    if !matches!(
+        *method,
+        Method::POST | Method::PUT | Method::PATCH | Method::DELETE
+    ) {
+        return false;
+    }
+    let (route, query) = path.split_once('?').unwrap_or((path, ""));
+    if *method == Method::POST {
+        let mut segments = route.split('/');
+        let parts: [Option<&str>; 8] = std::array::from_fn(|_| segments.next());
+        if matches!(
+            parts,
+            [
+                Some("v1"),
+                Some("tenants"),
+                Some(_),
+                Some("indexes"),
+                Some(_),
+                Some("search"),
+                None,
+                None
+            ] | [
+                Some("v1"),
+                Some("tenants"),
+                Some(_),
+                Some("indexes"),
+                Some(_),
+                Some("search"),
+                Some("batch"),
+                None
+            ] | [
+                Some("v1"),
+                Some("orgs"),
+                Some(_),
+                Some("users"),
+                Some(_),
+                Some("search"),
+                None,
+                None
+            ]
+        ) {
+            return false;
+        }
+        if route == "v1/admin/cleanup-orphans"
+            && url::form_urlencoded::parse(query.as_bytes())
+                .any(|(key, value)| key == "dry_run" && value == "true")
+        {
+            return false;
+        }
+    }
+    true
 }
 
 /// Translate the parsed body + status into the public [`Error`] hierarchy.

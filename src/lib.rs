@@ -64,12 +64,24 @@ mod retry;
 mod singleflight;
 mod transport;
 
+/// Types generated from `api/openapi/spec.yaml` — **do not hand-edit**.
+///
+/// Regenerate with `cargo run -p graphann-codegen`. The generated types are
+/// re-exported from [`crate::types`] (and hence the crate root), so most
+/// code never needs to name this module directly.
+#[allow(missing_docs)]
+#[allow(clippy::all)]
+pub mod generated;
+
+pub mod admin;
 pub mod apikey;
+pub mod backups;
 pub mod cluster;
 pub mod documents;
 pub mod health;
 pub mod indexes;
 pub mod jobs;
+pub mod license;
 pub mod org;
 pub mod search;
 pub mod settings;

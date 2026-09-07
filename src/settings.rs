@@ -8,7 +8,7 @@
 
 use reqwest::Method;
 
-use crate::client::Client;
+use crate::client::{path_segment, Client};
 use crate::error::Error;
 use crate::types::LlmSettings;
 
@@ -16,7 +16,7 @@ impl Client {
     /// `GET /v1/orgs/{orgID}/llm-settings`. The `api_key` field is
     /// returned masked (`***...`).
     pub async fn get_llm_settings(&self, org_id: &str) -> Result<LlmSettings, Error> {
-        let path = format!("v1/orgs/{}/llm-settings", org_id);
+        let path = format!("v1/orgs/{}/llm-settings", path_segment(org_id));
         self.request_json(Method::GET, &path, Option::<&()>::None)
             .await
     }
@@ -32,14 +32,15 @@ impl Client {
         org_id: &str,
         settings: LlmSettings,
     ) -> Result<LlmSettings, Error> {
-        let path = format!("v1/orgs/{}/llm-settings", org_id);
-        self.request_json(Method::PATCH, &path, Some(&settings)).await
+        let path = format!("v1/orgs/{}/llm-settings", path_segment(org_id));
+        self.request_json(Method::PATCH, &path, Some(&settings))
+            .await
     }
 
     /// `DELETE /v1/orgs/{orgID}/llm-settings`. Resets to defaults and
     /// returns the default settings as the response body.
     pub async fn delete_llm_settings(&self, org_id: &str) -> Result<LlmSettings, Error> {
-        let path = format!("v1/orgs/{}/llm-settings", org_id);
+        let path = format!("v1/orgs/{}/llm-settings", path_segment(org_id));
         self.request_json::<(), LlmSettings>(Method::DELETE, &path, Option::<&()>::None)
             .await
     }

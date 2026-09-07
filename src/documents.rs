@@ -5,14 +5,15 @@ use std::time::Duration;
 use reqwest::Method;
 use serde_json::json;
 
-use crate::client::Client;
+use crate::client::{path_segment, Client};
 use crate::error::Error;
 use crate::pagination::{Page, PageStream};
 use crate::types::{
-    AddDocumentsRequest, AddDocumentsResponse, BulkDeleteByExternalIdsRequest,
-    BulkDeleteDocumentsRequest, BulkDeleteResponse, Chunk, CleanupOrphansResponse,
-    DeleteChunksRequest, DeleteChunksResponse, DeleteDocumentResponse, DocumentEntry, GCResponse,
-    ImportDocumentsRequest, ImportDocumentsResponse, ListDocumentsPage, PendingStatus,
+    AddDocumentsRequest, AddDocumentsResponse, BulkDeleteByExternalIDsResponse,
+    BulkDeleteByExternalIdsRequest, BulkDeleteDocumentsRequest, BulkDeleteResponse, Chunk,
+    CleanupOrphansResponse, DeleteChunksRequest, DeleteChunksResponse, DeleteDocumentResponse,
+    DocumentEntry, GCResponse, ImportDocumentsRequest, ImportDocumentsResponse, ListDocumentsPage,
+    PendingStatus,
 };
 
 impl Client {
@@ -23,7 +24,11 @@ impl Client {
         req: AddDocumentsRequest,
     ) -> Result<AddDocumentsResponse, Error> {
         let tenant = self.require_tenant()?;
-        let path = format!("v1/tenants/{}/indexes/{}/documents", tenant, index_id);
+        let path = format!(
+            "v1/tenants/{}/indexes/{}/documents",
+            path_segment(tenant),
+            path_segment(index_id)
+        );
         self.request_json(Method::POST, &path, Some(&req)).await
     }
 
@@ -35,14 +40,22 @@ impl Client {
         req: ImportDocumentsRequest,
     ) -> Result<ImportDocumentsResponse, Error> {
         let tenant = self.require_tenant()?;
-        let path = format!("v1/tenants/{}/indexes/{}/import", tenant, index_id);
+        let path = format!(
+            "v1/tenants/{}/indexes/{}/import",
+            path_segment(tenant),
+            path_segment(index_id)
+        );
         self.request_json(Method::POST, &path, Some(&req)).await
     }
 
     /// `GET /v1/tenants/{tenantID}/indexes/{indexID}/pending`.
     pub async fn get_pending_status(&self, index_id: &str) -> Result<PendingStatus, Error> {
         let tenant = self.require_tenant()?;
-        let path = format!("v1/tenants/{}/indexes/{}/pending", tenant, index_id);
+        let path = format!(
+            "v1/tenants/{}/indexes/{}/pending",
+            path_segment(tenant),
+            path_segment(index_id)
+        );
         self.request_json(Method::GET, &path, Option::<&()>::None)
             .await
     }
@@ -50,7 +63,11 @@ impl Client {
     /// `POST /v1/tenants/{tenantID}/indexes/{indexID}/process`.
     pub async fn process_pending(&self, index_id: &str) -> Result<serde_json::Value, Error> {
         let tenant = self.require_tenant()?;
-        let path = format!("v1/tenants/{}/indexes/{}/process", tenant, index_id);
+        let path = format!(
+            "v1/tenants/{}/indexes/{}/process",
+            path_segment(tenant),
+            path_segment(index_id)
+        );
         self.request_json::<serde_json::Value, _>(Method::POST, &path, Some(&json!({})))
             .await
     }
@@ -58,7 +75,11 @@ impl Client {
     /// `DELETE /v1/tenants/{tenantID}/indexes/{indexID}/pending`.
     pub async fn clear_pending(&self, index_id: &str) -> Result<serde_json::Value, Error> {
         let tenant = self.require_tenant()?;
-        let path = format!("v1/tenants/{}/indexes/{}/pending", tenant, index_id);
+        let path = format!(
+            "v1/tenants/{}/indexes/{}/pending",
+            path_segment(tenant),
+            path_segment(index_id)
+        );
         self.request_json::<(), serde_json::Value>(Method::DELETE, &path, Option::<&()>::None)
             .await
     }
@@ -72,7 +93,9 @@ impl Client {
         let tenant = self.require_tenant()?;
         let path = format!(
             "v1/tenants/{}/indexes/{}/documents/{}",
-            tenant, index_id, doc_id
+            path_segment(tenant),
+            path_segment(index_id),
+            doc_id
         );
         self.request_json::<(), serde_json::Value>(Method::GET, &path, Option::<&()>::None)
             .await
@@ -87,7 +110,9 @@ impl Client {
         let tenant = self.require_tenant()?;
         let path = format!(
             "v1/tenants/{}/indexes/{}/documents/{}",
-            tenant, index_id, doc_id
+            path_segment(tenant),
+            path_segment(index_id),
+            doc_id
         );
         self.request_json(Method::DELETE, &path, Option::<&()>::None)
             .await
@@ -101,7 +126,11 @@ impl Client {
         ids: Vec<i64>,
     ) -> Result<BulkDeleteResponse, Error> {
         let tenant = self.require_tenant()?;
-        let path = format!("v1/tenants/{}/indexes/{}/documents", tenant, index_id);
+        let path = format!(
+            "v1/tenants/{}/indexes/{}/documents",
+            path_segment(tenant),
+            path_segment(index_id)
+        );
         let body = BulkDeleteDocumentsRequest { document_ids: ids };
         self.request_json(Method::DELETE, &path, Some(&body)).await
     }
@@ -111,11 +140,12 @@ impl Client {
         &self,
         index_id: &str,
         ids: Vec<String>,
-    ) -> Result<BulkDeleteResponse, Error> {
+    ) -> Result<BulkDeleteByExternalIDsResponse, Error> {
         let tenant = self.require_tenant()?;
         let path = format!(
             "v1/tenants/{}/indexes/{}/documents/by-external-id",
-            tenant, index_id
+            path_segment(tenant),
+            path_segment(index_id)
         );
         let body = BulkDeleteByExternalIdsRequest { external_ids: ids };
         self.request_json(Method::DELETE, &path, Some(&body)).await
@@ -130,7 +160,9 @@ impl Client {
         let tenant = self.require_tenant()?;
         let path = format!(
             "v1/tenants/{}/indexes/{}/chunks/{}",
-            tenant, index_id, chunk_id
+            path_segment(tenant),
+            path_segment(index_id),
+            chunk_id
         );
         self.request_json(Method::GET, &path, Option::<&()>::None)
             .await
@@ -150,7 +182,11 @@ impl Client {
     ) -> Result<DeleteChunksResponse, Error> {
         let tenant = self.require_tenant()?;
         // Path id is a sentinel — the body is the source of truth.
-        let path = format!("v1/tenants/{}/indexes/{}/chunks/0", tenant, index_id);
+        let path = format!(
+            "v1/tenants/{}/indexes/{}/chunks/0",
+            path_segment(tenant),
+            path_segment(index_id)
+        );
         let body = DeleteChunksRequest { chunk_ids };
         self.request_json(Method::DELETE, &path, Some(&body)).await
     }
@@ -183,14 +219,18 @@ impl Client {
                     client.config().tenant_id.clone().ok_or_else(|| {
                         Error::Builder("no tenant id configured on client".into())
                     })?;
-                let mut path = format!("v1/tenants/{}/indexes/{}/documents", tenant, index_id);
+                let mut path = format!(
+                    "v1/tenants/{}/indexes/{}/documents",
+                    path_segment(&tenant),
+                    path_segment(&index_id)
+                );
                 let mut sep = '?';
                 if !prefix.is_empty() {
-                    path.push_str(&format!("{sep}prefix={}", urlencode(&prefix)));
+                    path.push_str(&format!("{sep}prefix={}", path_segment(&prefix)));
                     sep = '&';
                 }
                 if let Some(c) = cursor.as_ref() {
-                    path.push_str(&format!("{sep}cursor={}", urlencode(c)));
+                    path.push_str(&format!("{sep}cursor={}", path_segment(c)));
                 }
                 let resp: ListDocumentsPage = client
                     .request_json(Method::GET, &path, Option::<&()>::None)
@@ -242,7 +282,11 @@ impl Client {
     /// time.
     pub async fn run_index_gc(&self, index_id: &str) -> Result<GCResponse, Error> {
         let tenant = self.require_tenant()?;
-        let path = format!("v1/tenants/{}/indexes/{}/gc", tenant, index_id);
+        let path = format!(
+            "v1/tenants/{}/indexes/{}/gc",
+            path_segment(tenant),
+            path_segment(index_id)
+        );
         self.request_json(Method::POST, &path, Some(&json!({})))
             .await
     }
@@ -253,27 +297,6 @@ impl Client {
         self.request_json(Method::POST, "v1/admin/gc", Some(&json!({})))
             .await
     }
-}
-
-/// Minimal in-tree URL encoder so we don't pull in `urlencoding`.
-/// Encodes RFC3986 reserved sub-delims + `%` + space; leaves the
-/// characters ASCII-alphanumeric / `-_.~` alone.
-fn urlencode(input: &str) -> String {
-    const HEX: &[u8] = b"0123456789ABCDEF";
-    let mut out = String::with_capacity(input.len());
-    for &byte in input.as_bytes() {
-        match byte {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
-                out.push(byte as char)
-            }
-            _ => {
-                out.push('%');
-                out.push(HEX[(byte >> 4) as usize] as char);
-                out.push(HEX[(byte & 0xf) as usize] as char);
-            }
-        }
-    }
-    out
 }
 
 /// Formats a [`Duration`] as a Go-style duration string the GraphANN

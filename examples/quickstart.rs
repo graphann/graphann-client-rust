@@ -23,7 +23,8 @@ use std::time::Duration;
 
 use graphann::{
     AddDocumentsRequest, ClientBuilder, CreateIndexRequest, CreateTenantRequest, Document, Error,
-    SearchRequest, SwitchEmbeddingModelRequest, UpsertResourceRequest,
+    SearchRequest, SwitchEmbeddingModelRequest, SwitchEmbeddingModelRequestEmbeddingBackend,
+    UpsertResourceRequest,
 };
 
 #[tokio::main]
@@ -42,7 +43,7 @@ async fn main() -> Result<(), Error> {
 
     println!("checking server health");
     let health = client.health().await?;
-    println!("  -> {}", health.status);
+    println!("  -> {:?}", health.status);
 
     println!("creating tenant");
     let tenant = client
@@ -51,7 +52,8 @@ async fn main() -> Result<(), Error> {
             name: "quickstart".into(),
         })
         .await?;
-    println!("  -> {} ({})", tenant.id, tenant.name);
+    let tenant_id = tenant.id.unwrap_or_default();
+    println!("  -> {} ({})", tenant_id, tenant.name.unwrap_or_default());
 
     println!("creating index");
     let index = client
@@ -59,45 +61,63 @@ async fn main() -> Result<(), Error> {
             id: Some("i_quickstart".into()),
             name: "quickstart-index".into(),
             description: Some("Demo index".into()),
-            ..Default::default()
+            approximate: None,
+            compression: None,
         })
         .await?;
-    println!("  -> {} ({})", index.id, index.name);
+    // Every response field is optional in the spec, so pin the id once and
+    // reuse the `&str` for the rest of the walkthrough.
+    let index_id = index.id.clone().unwrap_or_default();
+    println!("  -> {} ({})", index_id, index.name.unwrap_or_default());
 
     println!("upserting resource");
     let upserted = client
         .upsert_resource(
-            &index.id,
+            &index_id,
             "resource-quickstart",
             UpsertResourceRequest {
                 text: "GraphANN stores graph topology, not embeddings.".into(),
-                metadata: [("src".into(), "quickstart".into())].into(),
+                metadata: [("src".to_string(), "quickstart".into())].into(),
+                commit_sha: None,
+                external_id: None,
+                file_path: None,
+                owner_user_id: None,
+                repo_id: None,
+                source_type: None,
+                title: None,
+                url: None,
             },
         )
         .await?;
     println!(
-        "  -> {} op={} added={} tombstoned={}",
-        upserted.resource_id, upserted.operation, upserted.chunks_added, upserted.chunks_tombstoned
+        "  -> {} op={:?} added={:?} tombstoned={:?}",
+        upserted.resource_id.unwrap_or_default(),
+        upserted.operation,
+        upserted.chunks_added,
+        upserted.chunks_tombstoned
     );
 
     println!("ingesting 10 documents");
     let docs: Vec<Document> = (0..10)
         .map(|i| Document {
             id: Some(format!("doc-{i}")),
-            text: format!("Document number {i} mentions cats, vectors, and storage savings."),
+            text: Some(format!(
+                "Document number {i} mentions cats, vectors, and storage savings."
+            )),
             ..Default::default()
         })
         .collect();
     let added = client
         .add_documents(
-            &index.id,
+            &index_id,
             AddDocumentsRequest {
                 documents: docs,
-                ..Default::default()
+                bulk: false,
+                defer_save: false,
             },
         )
         .await?;
-    println!("  -> added {} chunks", added.added);
+    println!("  -> added {:?} chunks", added.added);
 
     println!("waiting for index to settle");
     tokio::time::sleep(Duration::from_secs(2)).await;
@@ -105,7 +125,7 @@ async fn main() -> Result<(), Error> {
     println!("searching");
     let results = client
         .search(
-            &index.id,
+            &index_id,
             SearchRequest {
                 query: Some("cats".into()),
                 k: 5,
@@ -113,26 +133,32 @@ async fn main() -> Result<(), Error> {
             },
         )
         .await?;
-    println!("  -> {} results", results.total);
+    println!("  -> {:?} results", results.total);
     for r in &results.results {
-        println!("    {} ({:.3})", r.id, r.score);
+        println!(
+            "    {} ({:.3})",
+            r.id.clone().unwrap_or_default(),
+            r.score.unwrap_or_default()
+        );
     }
 
     println!("switching embedding model");
     match client
         .switch_embedding_model(
-            &index.id,
+            &index_id,
             SwitchEmbeddingModelRequest {
-                embedding_backend: "ollama".into(),
-                model: "nomic-embed-text".into(),
-                dimension: 768,
+                embedding_backend: SwitchEmbeddingModelRequestEmbeddingBackend::Ollama,
+                // `model` is pattern-validated by the spec, so it is parsed
+                // rather than converted infallibly.
+                model: "nomic-embed-text".parse().expect("valid model id"),
+                dimension: 768.try_into().expect("768 is non-zero"),
                 endpoint_override: None,
                 api_key: None,
             },
         )
         .await
     {
-        Ok(job) => println!("  -> queued job {}", job.job_id),
+        Ok(job) => println!("  -> queued job {:?}", job.job_id),
         Err(e) => println!("  -> swap unavailable: {e}"),
     }
 
@@ -143,7 +169,7 @@ async fn main() -> Result<(), Error> {
     println!("re-searching after swap");
     let results = client
         .search(
-            &index.id,
+            &index_id,
             SearchRequest {
                 query: Some("storage savings".into()),
                 k: 5,
@@ -151,7 +177,7 @@ async fn main() -> Result<(), Error> {
             },
         )
         .await?;
-    println!("  -> {} results", results.total);
+    println!("  -> {:?} results", results.total);
 
     Ok(())
 }

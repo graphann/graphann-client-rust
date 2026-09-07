@@ -10,9 +10,12 @@ service.
 
 ## Install
 
+Install the v0.9.1 GitHub release with a tagged Git dependency. This crate
+is distributed through GitHub, not crates.io.
+
 ```toml
 [dependencies]
-graphann = "0.8"
+graphann = { git = "https://github.com/graphann/graphann-client-rust", tag = "v0.9.1" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
@@ -60,9 +63,13 @@ async fn main() -> Result<(), graphann::Error> {
     for hit in &response.results {
         // hit.score is always cosine similarity. hit.rerank_score is
         // Some only when the server actually reranked this entry.
+        // Response fields are optional in the OpenAPI spec, so they arrive
+        // as `Option`.
+        let id = hit.id.clone().unwrap_or_default();
+        let cosine = hit.score.unwrap_or_default();
         match hit.rerank_score {
-            Some(s) => println!("{}: rerank={:.3} cosine={:.3}", hit.id, s, hit.score),
-            None    => println!("{}: cosine={:.3}", hit.id, hit.score),
+            Some(s) => println!("{id}: rerank={s:.3} cosine={cosine:.3}"),
+            None    => println!("{id}: cosine={cosine:.3}"),
         }
     }
 
@@ -95,17 +102,20 @@ cargo run --example quickstart
 Health        health, ready, version
 Tenants       list_tenants, create_tenant, get_tenant, delete_tenant
 Indexes       list_indexes, create_index, get_index, delete_index, update_index,
-              clear_index, build_index, compact_index, flush_index, rebuild_graph,
-              get_live_stats, get_index_status
+              clear_index, compact_index, compact_all_indexes, flush_index,
+              rebuild_graph, get_live_stats, get_index_status
 Documents     add_documents, import_documents, get_pending_status, process_pending,
               clear_pending, get_document, delete_document, bulk_delete_documents,
               bulk_delete_by_external_ids, get_chunk, delete_chunks,
               list_documents (Stream), cleanup_orphans
-Search        search, search_text, search_vector, multi_search
+Search        search (text via `query`, vector via `vector`), search_batch, multi_search
 Jobs          switch_embedding_model, get_job, list_jobs, list_tenant_jobs
 Cluster       get_cluster_nodes, get_cluster_shards, get_cluster_health
 LLM Settings  get_llm_settings, update_llm_settings, delete_llm_settings
 API Keys      create_api_key, list_api_keys, revoke_api_key
+Backups       list_backups, create_backup, delete_backup, restore_backup
+License       license_status, license_audit
+Admin         embed_space_admin, cleanup_orphans, run_admin_gc
 ```
 
 `list_documents` returns a `futures::Stream<Item = Result<Page<T>, Error>>`
@@ -117,11 +127,36 @@ use futures::TryStreamExt;
 let mut stream = client.list_documents("i_abc123");
 while let Some(page) = stream.try_next().await? {
     for doc in page.items {
-        println!("{}", doc.id);
+        println!("{}", doc.id.unwrap_or_default());
     }
 }
 # Ok(()) }
 ```
+
+## Generated types
+
+Every request/response type in [`graphann::types`](src/types.rs) is generated
+from the OpenAPI spec vendored at `api/openapi/spec.yaml`
+into [`src/generated/mod.rs`](src/generated/mod.rs). That file is **not
+hand-edited** — the hand-written ergonomics (client, transport, retry,
+cache, single-flight, pagination, error taxonomy) live alongside it and are
+never regenerated.
+
+The generator and staleness tests prefer `api/openapi/spec.yaml` in this
+crate root, then the shared `../api/openapi/spec.yaml` in the SDK monorepo.
+Set `GRAPHANN_SPEC` to override the input path. Generated headers use the
+same portable schema name in either layout.
+
+```bash
+scripts/regenerate.sh           # regenerate from the vendored spec
+scripts/regenerate.sh --sync    # re-vendor the spec from the server repo first
+scripts/regenerate.sh --check   # fail if the committed output is stale
+```
+
+`cargo test` runs the same check by default via
+`tests/generated_staleness.rs`, which re-runs the generator in-process and
+byte-compares the result. It fails if the generated file was hand-edited or
+the spec changed without regenerating.
 
 ## Reliability and back-pressure
 
@@ -134,8 +169,10 @@ while let Some(page) = stream.try_next().await? {
 - Optional request-body gzip above 64 KiB, **opt-in** via
   `ClientBuilder::compress_requests(true)` (off by default — the stock
   graphann server does not decode gzipped request bodies).
-- Optional LRU + TTL response cache, invalidated on demand via
-  `client.invalidate_cache()`.
+- Optional LRU + TTL response cache. Successful mutations invalidate all entries;
+  pre-mutation searches cannot refill the cache or serve later callers through
+  singleflight. Read-only search POSTs do not invalidate it. Use
+  `client.invalidate_cache()` after changes made outside this client.
 - Optional Tokio-backed singleflight coalesces identical concurrent
   search calls into one HTTP roundtrip.
 - All HTTP requests carry the SDK user-agent

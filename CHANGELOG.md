@@ -4,6 +4,82 @@ All notable changes to the `graphann` Rust SDK are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.9.1] - 2026-09-07
+
+### Changed
+
+- **Wire types are now generated from the OpenAPI spec.** `api/openapi/spec.yaml`
+  is vendored from the server repo and compiled into `src/generated/mod.rs`
+  by the committed `codegen/` crate (typify). `graphann::types` is now a thin
+  facade re-exporting the generated types plus the two SDK-only types
+  (`VersionInfo`, `ListJobsFilter`). Regenerate with
+  `scripts/regenerate.sh`; `cargo test` fails if the committed output is
+  stale. The hand-written client retains transport, retry, pagination, and
+  error handling around the generated wire types.
+
+### Added
+
+- Nine routes that the SDK never exposed:
+  - `list_backups`, `create_backup`, `delete_backup`, `restore_backup`
+  - `search_batch` (`POST .../search/batch`)
+  - `compact_all_indexes` (`POST .../indexes/compact-all`)
+  - `license_status`, `license_audit`
+  - `embed_space_admin` (`GET /v1/admin/embed-space`)
+
+- Search responses preserve `partial`, `shards_total`, `shards_ok`,
+  `degraded_shards`, `rerank_applied`, and arbitrary metadata fields.
+
+### Fixed
+
+- Index response enums accept the server's `pending` and `deleted` statuses;
+  removed the unsupported `created` status.
+
+- Successful mutations clear the full response cache. Cache generations prevent
+  stale in-flight reads from refilling it or serving new singleflight callers.
+- Resource identifiers are escaped as individual URL path segments.
+- External-ID deletion returns `BulkDeleteByExternalIDsResponse`, including
+  per-ID counts, in both async and blocking clients.
+- Installation uses the GitHub `v0.9.1` tag; registry publishing stays disabled.
+- Generation and staleness checks resolve the standalone schema first, then
+  the shared monorepo schema, with `GRAPHANN_SPEC` as an explicit override.
+
+### Breaking
+
+- **`Compression::None` is removed.** Omit `compression` to use the server default.
+- **Optional response fields are now `Option<T>`.** The spec marks almost
+  every response field optional, so e.g. `IndexInfo::id`, `SearchResult::id`,
+  and `SearchResult::score` are `Option`. Reads need `.unwrap_or_default()`
+  or a match.
+- **Integers are `i64`, not `u32`/`u64`** (the spec says `type: integer`).
+- **Timestamps are `chrono::DateTime<Utc>`, not `String`** (spec
+  `format: date-time`). Adds a `chrono` dependency. A malformed timestamp now
+  fails to decode where it previously passed through as an opaque string.
+- **Closed enums replace free-form strings** where the spec enumerates
+  values: `IndexInfo::status`, `Compression`, `LlmSettings::provider`,
+  `SwitchEmbeddingModelRequest::embedding_backend`, and the various
+  `*Status` fields. An unknown value now fails to decode.
+- **`SwitchEmbeddingModelRequest::dimension` is `NonZeroU64`**, and `model`
+  is a pattern-validated newtype built with `.parse()`.
+- **Request types with spec-required fields no longer implement `Default`**:
+  `CreateIndexRequest`, `CreateTenantRequest`, `AddDocumentsRequest`,
+  `ImportDocumentsRequest`, `UpsertResourceRequest`, `MultiSearchRequest`,
+  `BatchSearchRequest`, `RestoreBackupRequest`,
+  `SwitchEmbeddingModelRequest`. `SearchRequest` still does.
+- **`AddDocumentsRequest` always serialises `bulk` and `defer_save`.** Both
+  default to `false` server-side, so the meaning is unchanged.
+- **`BackupSummary` uses Go field names on the wire** (`ID`, `TenantID`,
+  `IndexID`, `CreatedAt`, `TotalSize`, `NumChunks`) because the server struct
+  carries no JSON tags.
+- **Renamed types**, with the old names kept as aliases in `graphann::types`:
+  `Health`→`HealthResponse`, `Ready`→`ReadyResponse`, `Index`→`IndexInfo`,
+  `IndexStatus`→`IndexStatusResponse`, `LiveIndexStats`→`LiveStatsResponse`,
+  `FlushResponse`→`FlushIndexResponse`, `Chunk`→`ChunkResponse`,
+  `ApiKey`→`ApiKeyListItem`, `ClusterNode`→`ClusterNodeView`,
+  `ClusterShard`→`ClusterShardView`, `ListJobsResponse`→`JobListResponse`,
+  `SyncDocument`→`SyncDocumentInput`, and others.
+- **`Tenant` now aliases `TenantDetailResponse`** (the `GET` shape).
+  `create_tenant` returns `TenantResponse`, a distinct generated type.
+
 ## [0.8.0] - 2026-06-17
 
 ### Fixed

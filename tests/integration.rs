@@ -12,10 +12,12 @@ mod common;
 use std::time::Duration;
 
 use graphann::{
-    AddDocumentsRequest, ApiError, ClientBuilder, CreateApiKeyRequest, CreateIndexRequest,
-    CreateTenantRequest, Document, Error, ListJobsFilter, LlmSettings, SearchFilter, SearchRequest,
-    SearchResponse, SwitchEmbeddingModelRequest, SyncDocument, SyncDocumentsRequest,
-    UpsertResourceRequest,
+    AddDocumentsRequest, ApiError, ClientBuilder, ClusterHealthResponseStatus, Compression,
+    CreateApiKeyRequest, CreateIndexRequest, CreateTenantRequest, Document, Error,
+    HealthResponseStatus, ListJobsFilter, LlmSettings, LlmSettingsProvider, ReadyResponseStatus,
+    SearchFilter, SearchRequest, SearchResponse, SwitchEmbeddingModelRequest,
+    SwitchEmbeddingModelRequestEmbeddingBackend, SyncDocument, SyncDocumentsRequest,
+    SyncDocumentsResponseIndexType, UpsertResourceRequest, UpsertResourceResponseOperation,
 };
 use http::header::HeaderName;
 use serde_json::json;
@@ -36,7 +38,7 @@ async fn health_round_trip() {
         .await;
 
     let h = client.health().await.unwrap();
-    assert_eq!(h.status, "healthy");
+    assert_eq!(h.status, Some(HealthResponseStatus::Healthy));
 }
 
 #[tokio::test]
@@ -60,7 +62,7 @@ async fn create_tenant_serialises_body() {
         })
         .await
         .unwrap();
-    assert_eq!(t.id, "t_xyz");
+    assert_eq!(t.id, Some("t_xyz".to_string()));
 }
 
 #[tokio::test]
@@ -72,7 +74,7 @@ async fn create_index_round_trip() {
             "id": "i_abc",
             "tenant_id": "t_test",
             "name": "demo",
-            "status": "empty",
+            "status": "pending",
             "num_docs": 0,
             "num_chunks": 0,
             "dimension": 0
@@ -83,11 +85,14 @@ async fn create_index_round_trip() {
     let idx = client
         .create_index(CreateIndexRequest {
             name: "demo".into(),
-            ..Default::default()
+            approximate: None,
+            compression: None,
+            description: None,
+            id: None,
         })
         .await
         .unwrap();
-    assert_eq!(idx.id, "i_abc");
+    assert_eq!(idx.id, Some("i_abc".to_string()));
 }
 
 #[tokio::test]
@@ -116,7 +121,7 @@ async fn search_returns_results() {
         .await
         .unwrap();
     assert_eq!(resp.results.len(), 1);
-    assert_eq!(resp.total, 1);
+    assert_eq!(resp.total, Some(1));
 }
 
 #[tokio::test]
@@ -218,15 +223,16 @@ async fn switch_embedding_model_returns_job_id() {
         .switch_embedding_model(
             "i_abc",
             SwitchEmbeddingModelRequest {
-                embedding_backend: "ollama".into(),
-                model: "nomic-embed-text".into(),
-                dimension: 768,
-                ..Default::default()
+                embedding_backend: SwitchEmbeddingModelRequestEmbeddingBackend::Ollama,
+                model: "nomic-embed-text".parse().unwrap(),
+                dimension: 768.try_into().unwrap(),
+                api_key: None,
+                endpoint_override: None,
             },
         )
         .await
         .unwrap();
-    assert_eq!(resp.job_id, "job_demo");
+    assert_eq!(resp.job_id, Some("job_demo".to_string()));
 }
 
 #[tokio::test]
@@ -264,8 +270,8 @@ async fn cluster_health_round_trip() {
         .mount(&server)
         .await;
     let h = client.get_cluster_health().await.unwrap();
-    assert_eq!(h.status, "ok");
-    assert_eq!(h.cluster_size, 3);
+    assert_eq!(h.status, Some(ClusterHealthResponseStatus::Ok));
+    assert_eq!(h.cluster_size, Some(3));
 }
 
 #[tokio::test]
@@ -280,10 +286,11 @@ async fn payload_too_large_maps_to_typed_error() {
         .await;
     let docs = AddDocumentsRequest {
         documents: vec![Document {
-            text: "x".repeat(2_000_000),
+            text: Some("x".repeat(2_000_000).to_string()),
             ..Default::default()
         }],
-        ..Default::default()
+        bulk: false,
+        defer_save: false,
     };
     let err = client.add_documents("i_abc", docs).await.unwrap_err();
     matches!(err, Error::PayloadTooLarge(_));
@@ -305,7 +312,7 @@ async fn ready_round_trip() {
         .mount(&server)
         .await;
     let r = client.ready().await.unwrap();
-    assert_eq!(r.status, "ready");
+    assert_eq!(r.status, Some(ReadyResponseStatus::Ready));
 }
 
 #[tokio::test]
@@ -324,10 +331,10 @@ async fn get_chunk_round_trip() {
         .mount(&server)
         .await;
     let chunk = client.get_chunk("i_abc", 42).await.unwrap();
-    assert_eq!(chunk.chunk_id, 42);
-    assert_eq!(chunk.text, "hello");
-    assert_eq!(chunk.document_id, 7);
-    assert_eq!(chunk.end, 5);
+    assert_eq!(chunk.chunk_id, Some(42));
+    assert_eq!(chunk.text, Some("hello".to_string()));
+    assert_eq!(chunk.document_id, Some(7));
+    assert_eq!(chunk.end, Some(5));
 }
 
 #[tokio::test]
@@ -346,8 +353,8 @@ async fn delete_chunks_round_trip() {
         .delete_chunks("i_abc", vec![9, 10, 11])
         .await
         .unwrap();
-    assert_eq!(resp.index_id, "i_abc");
-    assert_eq!(resp.deleted, 3);
+    assert_eq!(resp.index_id, Some("i_abc".to_string()));
+    assert_eq!(resp.deleted, Some(3));
 }
 
 #[tokio::test]
@@ -413,10 +420,10 @@ async fn list_user_indexes_round_trip() {
         .list_user_indexes("org_demo", "u_alice")
         .await
         .unwrap();
-    assert_eq!(resp.total, 1);
+    assert_eq!(resp.total, Some(1));
     assert_eq!(resp.indexes.len(), 1);
-    assert_eq!(resp.indexes[0].id, "i_personal");
-    assert_eq!(resp.user_id, "u_alice");
+    assert_eq!(resp.indexes[0].id, Some("i_personal".to_string()));
+    assert_eq!(resp.user_id, Some("u_alice".to_string()));
 }
 
 #[tokio::test]
@@ -443,9 +450,9 @@ async fn list_shared_indexes_round_trip() {
         .mount(&server)
         .await;
     let resp = client.list_shared_indexes("org_demo").await.unwrap();
-    assert_eq!(resp.total, 1);
-    assert_eq!(resp.indexes[0].id, "i_shared");
-    assert_eq!(resp.org_id, "org_demo");
+    assert_eq!(resp.total, Some(1));
+    assert_eq!(resp.indexes[0].id, Some("i_shared".to_string()));
+    assert_eq!(resp.org_id, Some("org_demo".to_string()));
 }
 
 #[tokio::test]
@@ -469,20 +476,23 @@ async fn sync_documents_round_trip() {
         documents: vec![
             SyncDocument {
                 resource_id: Some("r_1".into()),
-                text: "alpha".into(),
-                metadata: None,
+                text: Some("alpha".into()),
+                metadata: Default::default(),
             },
             SyncDocument {
                 resource_id: Some("r_2".into()),
-                text: "beta".into(),
-                metadata: None,
+                text: Some("beta".into()),
+                metadata: Default::default(),
             },
         ],
     };
     let resp = client.sync_documents("org_demo", req).await.unwrap();
-    assert_eq!(resp.synced, 2);
-    assert_eq!(resp.index_type, "shared");
-    assert_eq!(resp.org_id, "org_demo");
+    assert_eq!(resp.synced, Some(2));
+    assert_eq!(
+        resp.index_type,
+        Some(SyncDocumentsResponseIndexType::Shared)
+    );
+    assert_eq!(resp.org_id, Some("org_demo".to_string()));
 }
 
 #[tokio::test]
@@ -498,8 +508,8 @@ async fn llm_settings_get_round_trip() {
         .mount(&server)
         .await;
     let s = client.get_llm_settings("org_demo").await.unwrap();
-    assert_eq!(s.provider, "openai");
-    assert_eq!(s.model, "gpt-4");
+    assert_eq!(s.provider, Some(LlmSettingsProvider::Openai));
+    assert_eq!(s.model, Some("gpt-4".to_string()));
     assert_eq!(s.api_key.as_deref(), Some("***abcd"));
 }
 
@@ -520,16 +530,16 @@ async fn llm_settings_update_uses_patch() {
         .update_llm_settings(
             "org_demo",
             LlmSettings {
-                provider: "ollama".into(),
-                model: "llama3".into(),
+                provider: Some(LlmSettingsProvider::Ollama),
+                model: Some("llama3".into()),
                 temperature: Some(0.2),
                 ..Default::default()
             },
         )
         .await
         .unwrap();
-    assert_eq!(merged.provider, "ollama");
-    assert_eq!(merged.model, "llama3");
+    assert_eq!(merged.provider, Some(LlmSettingsProvider::Ollama));
+    assert_eq!(merged.model, Some("llama3".to_string()));
     assert_eq!(merged.temperature, Some(0.2));
 }
 
@@ -545,8 +555,8 @@ async fn llm_settings_delete_returns_settings() {
         .mount(&server)
         .await;
     let defaults = client.delete_llm_settings("org_demo").await.unwrap();
-    assert_eq!(defaults.provider, "ollama");
-    assert_eq!(defaults.model, "llama3");
+    assert_eq!(defaults.provider, Some(LlmSettingsProvider::Ollama));
+    assert_eq!(defaults.model, Some("llama3".to_string()));
 }
 
 #[tokio::test]
@@ -568,15 +578,26 @@ async fn upsert_resource_create() {
             "doc-1",
             UpsertResourceRequest {
                 text: "hello world".into(),
-                metadata: [("src".into(), "test".into())].into(),
+                metadata: [("src".to_string(), "test".into())].into(),
+                commit_sha: None,
+                external_id: None,
+                file_path: None,
+                owner_user_id: None,
+                repo_id: None,
+                source_type: None,
+                title: None,
+                url: None,
             },
         )
         .await
         .unwrap();
-    assert_eq!(resp.resource_id, "doc-1");
-    assert_eq!(resp.chunks_added, 3);
-    assert_eq!(resp.chunks_tombstoned, 0);
-    assert_eq!(resp.operation, "create");
+    assert_eq!(resp.resource_id, Some("doc-1".to_string()));
+    assert_eq!(resp.chunks_added, Some(3));
+    assert_eq!(resp.chunks_tombstoned, Some(0));
+    assert_eq!(
+        resp.operation,
+        Some(UpsertResourceResponseOperation::Create)
+    );
 }
 
 #[tokio::test]
@@ -599,12 +620,23 @@ async fn upsert_resource_update() {
             UpsertResourceRequest {
                 text: "updated".into(),
                 metadata: Default::default(),
+                commit_sha: None,
+                external_id: None,
+                file_path: None,
+                owner_user_id: None,
+                repo_id: None,
+                source_type: None,
+                title: None,
+                url: None,
             },
         )
         .await
         .unwrap();
-    assert_eq!(resp.operation, "update");
-    assert_eq!(resp.chunks_tombstoned, 3);
+    assert_eq!(
+        resp.operation,
+        Some(UpsertResourceResponseOperation::Update)
+    );
+    assert_eq!(resp.chunks_tombstoned, Some(3));
 }
 
 #[tokio::test]
@@ -616,7 +648,7 @@ async fn create_index_with_compression_and_approximate() {
             "id": "i_pq",
             "tenant_id": "t_test",
             "name": "pq-index",
-            "status": "empty",
+            "status": "pending",
             "num_docs": 0,
             "num_chunks": 0,
             "dimension": 0,
@@ -628,14 +660,15 @@ async fn create_index_with_compression_and_approximate() {
     let idx = client
         .create_index(CreateIndexRequest {
             name: "pq-index".into(),
-            compression: Some("pq".into()),
+            compression: Some(Compression::Pq),
             approximate: Some(true),
-            ..Default::default()
+            description: None,
+            id: None,
         })
         .await
         .unwrap();
-    assert_eq!(idx.id, "i_pq");
-    assert_eq!(idx.compression.as_deref(), Some("pq"));
+    assert_eq!(idx.id, Some("i_pq".to_string()));
+    assert_eq!(idx.compression, Some(Compression::Pq));
     assert_eq!(idx.approximate, Some(true));
 }
 
@@ -655,16 +688,16 @@ async fn search_filter_equals_round_trip() {
             "i_abc",
             SearchRequest {
                 query: Some("hello".into()),
-                filter: SearchFilter {
-                    equals: [("lang".into(), "en".into())].into(),
+                filter: Some(SearchFilter {
+                    equals: [("lang".to_string(), "en".into())].into(),
                     ..Default::default()
-                },
+                }),
                 ..Default::default()
             },
         )
         .await
         .unwrap();
-    assert_eq!(resp.total, 0);
+    assert_eq!(resp.total, Some(0));
 }
 
 #[tokio::test]
@@ -753,17 +786,18 @@ async fn add_documents_precomputed_vectors_serialise() {
             AddDocumentsRequest {
                 documents: vec![Document {
                     id: Some("doc-1".into()),
-                    text: "alpha".into(),
-                    vector: Some(vec![0.5, 0.25, -1.0]),
+                    text: Some("alpha".into()),
+                    vector: vec![0.5, 0.25, -1.0],
                     ..Default::default()
                 }],
-                ..Default::default()
+                bulk: false,
+                defer_save: false,
             },
         )
         .await
         .unwrap();
-    assert_eq!(resp.added, 1);
-    assert_eq!(resp.external_ids, None);
+    assert_eq!(resp.added, Some(1));
+    assert!(resp.external_ids.is_empty());
 }
 
 /// `defer_save` / `bulk` serialise as body fields when set.
@@ -789,11 +823,11 @@ async fn add_documents_defer_save_and_bulk_flags_serialise() {
             AddDocumentsRequest {
                 documents: vec![
                     Document {
-                        text: "alpha".into(),
+                        text: Some("alpha".into()),
                         ..Default::default()
                     },
                     Document {
-                        text: "beta".into(),
+                        text: Some("beta".into()),
                         ..Default::default()
                     },
                 ],
@@ -803,24 +837,32 @@ async fn add_documents_defer_save_and_bulk_flags_serialise() {
         )
         .await
         .unwrap();
-    assert_eq!(resp.added, 2);
+    assert_eq!(resp.added, Some(2));
 }
 
 /// Default `AddDocumentsRequest` serialisation is byte-compatible with
 /// pre-0.7 SDKs: no `defer_save` / `bulk` / `vector` keys. Pins the wire
 /// shape because the server decodes with `DisallowUnknownFields` and
 /// older servers would 400 on unexpected keys.
+/// `bulk` / `defer_save` are non-optional booleans in the spec, so they are
+/// always present on the wire. Older SDK builds omitted them when false;
+/// the server defaults both to false, so sending them explicitly is
+/// semantically identical.
 #[tokio::test]
-async fn add_documents_default_wire_shape_unchanged() {
+async fn add_documents_default_wire_shape() {
     let req = AddDocumentsRequest {
         documents: vec![Document {
-            text: "a".into(),
+            text: Some("a".into()),
             ..Default::default()
         }],
-        ..Default::default()
+        bulk: false,
+        defer_save: false,
     };
     let v = serde_json::to_value(&req).unwrap();
-    assert_eq!(v, json!({"documents": [{"text": "a"}]}));
+    assert_eq!(
+        v,
+        json!({"documents": [{"text": "a"}], "bulk": false, "defer_save": false})
+    );
 }
 
 /// `external_ids` decodes when the server minted ids (sharded ingest of
@@ -845,23 +887,24 @@ async fn add_documents_response_external_ids_decode() {
             AddDocumentsRequest {
                 documents: vec![
                     Document {
-                        text: "alpha".into(),
+                        text: Some("alpha".into()),
                         ..Default::default()
                     },
                     Document {
                         id: Some("client-2".into()),
-                        text: "beta".into(),
+                        text: Some("beta".into()),
                         ..Default::default()
                     },
                 ],
-                ..Default::default()
+                bulk: false,
+                defer_save: false,
             },
         )
         .await
         .unwrap();
     assert_eq!(
         resp.external_ids,
-        Some(vec!["minted-1".to_string(), "client-2".to_string()])
+        vec!["minted-1".to_string(), "client-2".to_string()]
     );
 }
 
@@ -879,7 +922,7 @@ async fn flush_index_round_trip() {
         .await;
 
     let resp = client.flush_index("i_abc").await.unwrap();
-    assert!(resp.flushed);
+    assert_eq!(resp.flushed, Some(true));
 }
 
 /// `rebuild_graph` round trip — migration endpoint for pre-2026-06
@@ -899,9 +942,9 @@ async fn rebuild_graph_round_trip() {
         .await;
 
     let resp = client.rebuild_graph("i_abc").await.unwrap();
-    assert!(resp.rebuilt);
-    assert_eq!(resp.chunks, 52000);
-    assert_eq!(resp.wall_ms, 1234);
+    assert_eq!(resp.rebuilt, Some(true));
+    assert_eq!(resp.chunks, Some(52000));
+    assert_eq!(resp.wall_ms, Some(1234));
 }
 
 /// `rebuild_graph` while a compaction is running surfaces the server's
@@ -955,53 +998,24 @@ async fn search_ef_search_serialises_and_default_omits() {
         )
         .await
         .unwrap();
-    assert_eq!(resp.total, 0);
+    assert_eq!(resp.total, Some(0));
 }
 
-/// Sharded scatter-gather responses carry the additive partial-results
-/// keys; `degraded_shards` is present only when non-empty.
+/// The server's search body is exactly `{results, total}`. Older SDK
+/// builds also decoded `partial` / `shards_total` / `shards_ok` /
+/// `degraded_shards`, which the server never sends — they came from spec
+/// drift and are gone now. Unknown keys must still decode without error.
 #[tokio::test]
-async fn search_response_sharded_fields_decode() {
-    let (server, client) = fixture().await;
-    Mock::given(method("POST"))
-        .and(path("/v1/tenants/t_test/indexes/i_abc/search"))
-        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
-            "results": [{"id": "chunk-1", "text": "alpha", "score": 0.9}],
-            "total": 1,
-            "partial": true,
-            "shards_total": 4,
-            "shards_ok": 3,
-            "degraded_shards": ["shard-2"]
-        })))
-        .mount(&server)
-        .await;
-
-    let resp = client
-        .search(
-            "i_abc",
-            SearchRequest {
-                query: Some("alpha".into()),
-                ..Default::default()
-            },
-        )
-        .await
-        .unwrap();
-    assert_eq!(resp.total, 1);
-    assert_eq!(resp.partial, Some(true));
-    assert_eq!(resp.shards_total, Some(4));
-    assert_eq!(resp.shards_ok, Some(3));
-    assert_eq!(resp.degraded_shards, Some(vec!["shard-2".to_string()]));
-}
-
-/// Local (non-sharded) search responses stay exactly `{results, total}`
-/// — every sharded field decodes as `None`.
-#[tokio::test]
-async fn search_response_local_path_omits_sharded_fields() {
-    let resp: SearchResponse = serde_json::from_value(json!({"results": [], "total": 0})).unwrap();
-    assert_eq!(resp.partial, None);
-    assert_eq!(resp.shards_total, None);
-    assert_eq!(resp.shards_ok, None);
-    assert_eq!(resp.degraded_shards, None);
+async fn search_response_ignores_unknown_keys() {
+    let resp: SearchResponse = serde_json::from_value(json!({
+        "results": [{"id": "chunk-1", "text": "alpha", "score": 0.9}],
+        "total": 1,
+        "partial": true,
+        "shards_total": 4
+    }))
+    .unwrap();
+    assert_eq!(resp.total, Some(1));
+    assert_eq!(resp.results.len(), 1);
 }
 
 // --- gzip request-body tests ----------------------------------------------
@@ -1043,16 +1057,17 @@ async fn default_client_does_not_gzip_large_request_bodies() {
     let big_text = "abcdefghij".repeat(8 * 1024); // 80 KiB body
     let req = AddDocumentsRequest {
         documents: vec![Document {
-            text: big_text,
+            text: Some(big_text),
             ..Default::default()
         }],
-        ..Default::default()
+        bulk: false,
+        defer_save: false,
     };
     let resp = client
         .add_documents("i_test", req)
         .await
         .expect("default-config large POST must succeed without gzip");
-    assert_eq!(resp.added, 1);
+    assert_eq!(resp.added, Some(1));
 }
 
 /// `compress_requests(true)` must emit `Content-Encoding: gzip` for
@@ -1085,16 +1100,17 @@ async fn compress_requests_opt_in_sets_gzip_header() {
     let big_text = "abcdefghij".repeat(8 * 1024);
     let req = AddDocumentsRequest {
         documents: vec![Document {
-            text: big_text,
+            text: Some(big_text),
             ..Default::default()
         }],
-        ..Default::default()
+        bulk: false,
+        defer_save: false,
     };
     let resp = client
         .add_documents("i_test", req)
         .await
         .expect("opt-in gzip POST must reach the matched mock");
-    assert_eq!(resp.added, 1);
+    assert_eq!(resp.added, Some(1));
 }
 
 /// Even with `compress_requests(true)`, small bodies stay uncompressed
@@ -1123,7 +1139,7 @@ async fn compress_requests_opt_in_skips_small_bodies() {
             "id": "i_abc",
             "tenant_id": "t_test",
             "name": "tiny",
-            "status": "empty",
+            "status": "pending",
             "num_docs": 0,
             "num_chunks": 0,
             "dimension": 0
@@ -1134,7 +1150,10 @@ async fn compress_requests_opt_in_skips_small_bodies() {
     client
         .create_index(CreateIndexRequest {
             name: "tiny".into(),
-            ..Default::default()
+            approximate: None,
+            compression: None,
+            description: None,
+            id: None,
         })
         .await
         .expect("small body must skip gzip even when opt-in is set");
@@ -1151,7 +1170,9 @@ async fn create_api_key_parses_plaintext_field() {
     let (server, client) = fixture().await;
     Mock::given(method("POST"))
         .and(path("/v1/tenants/t_test/api-keys"))
-        .and(body_partial_json(json!({"user_id": "u_alice", "name": "ci-key"})))
+        .and(body_partial_json(
+            json!({"user_id": "u_alice", "name": "ci-key"}),
+        ))
         .respond_with(ResponseTemplate::new(201).set_body_json(json!({
             "id": "k_abc",
             "name": "ci-key",
@@ -1170,9 +1191,9 @@ async fn create_api_key_parses_plaintext_field() {
         .await
         .unwrap();
     assert_eq!(resp.id, "k_abc");
-    assert_eq!(resp.name.as_deref(), Some("ci-key"));
-    assert_eq!(resp.user_id.as_deref(), Some("u_alice"));
-    assert_eq!(resp.plaintext.as_deref(), Some("ak_secret_value"));
+    assert_eq!(resp.name, "ci-key");
+    assert_eq!(resp.user_id, "u_alice");
+    assert_eq!(resp.plaintext, "ak_secret_value");
 }
 
 /// `create_api_key` request body serialises both `user_id` and `name`
@@ -1211,9 +1232,12 @@ async fn list_api_keys_parses_api_keys_wrapper() {
     let resp = client.list_api_keys().await.unwrap();
     assert_eq!(resp.api_keys.len(), 1);
     assert_eq!(resp.api_keys[0].id, "k_abc");
-    assert_eq!(resp.api_keys[0].name.as_deref(), Some("ci-key"));
-    assert_eq!(resp.api_keys[0].user_id.as_deref(), Some("u_alice"));
-    assert_eq!(resp.api_keys[0].last_used_at.as_deref(), Some("2026-06-17T01:00:00Z"));
+    assert_eq!(resp.api_keys[0].name, "ci-key");
+    assert_eq!(resp.api_keys[0].user_id, "u_alice");
+    assert_eq!(
+        resp.api_keys[0].last_used_at,
+        Some("2026-06-17T01:00:00Z".parse().unwrap())
+    );
 }
 
 /// `revoke_api_key` issues a DELETE against the keyed path.
@@ -1234,7 +1258,18 @@ async fn revoke_api_key_round_trip() {
 async fn multi_search_distance_threshold_serialises_and_default_omits() {
     use graphann::MultiSearchRequest;
 
-    let v = serde_json::to_value(MultiSearchRequest::default()).unwrap();
+    let v = serde_json::to_value(MultiSearchRequest {
+        query: "hi".into(),
+        distance_threshold: None,
+        ef_search: 0,
+        end_time: None,
+        include_text: false,
+        k: 0,
+        max_results: None,
+        sources: Vec::new(),
+        start_time: None,
+    })
+    .unwrap();
     assert!(v.get("distance_threshold").is_none());
 
     // 0.5 is exactly representable in f32, so the f32->f64 JSON widening
@@ -1242,7 +1277,13 @@ async fn multi_search_distance_threshold_serialises_and_default_omits() {
     let v = serde_json::to_value(MultiSearchRequest {
         query: "hi".into(),
         distance_threshold: Some(0.5),
-        ..Default::default()
+        ef_search: 0,
+        end_time: None,
+        include_text: false,
+        k: 0,
+        max_results: None,
+        sources: Vec::new(),
+        start_time: None,
     })
     .unwrap();
     assert_eq!(v["distance_threshold"], json!(0.5));
@@ -1269,5 +1310,5 @@ async fn live_smoke() {
         .build()
         .unwrap();
     let h = client.health().await.unwrap();
-    assert_eq!(h.status, "healthy");
+    assert_eq!(h.status, Some(HealthResponseStatus::Healthy));
 }

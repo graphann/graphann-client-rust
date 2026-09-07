@@ -2,7 +2,7 @@
 
 use reqwest::Method;
 
-use crate::client::Client;
+use crate::client::{path_segment, Client};
 use crate::error::Error;
 use crate::types::{
     Job, ListJobsFilter, ListJobsResponse, SwitchEmbeddingModelRequest,
@@ -18,13 +18,17 @@ impl Client {
         req: SwitchEmbeddingModelRequest,
     ) -> Result<SwitchEmbeddingModelResponse, Error> {
         let tenant = self.require_tenant()?;
-        let path = format!("v1/tenants/{}/indexes/{}/embedding-model", tenant, index_id);
+        let path = format!(
+            "v1/tenants/{}/indexes/{}/embedding-model",
+            path_segment(tenant),
+            path_segment(index_id)
+        );
         self.request_json(Method::PATCH, &path, Some(&req)).await
     }
 
     /// `GET /v1/jobs/{jobID}`. Polls a single job by id.
     pub async fn get_job(&self, job_id: &str) -> Result<Job, Error> {
-        let path = format!("v1/jobs/{}", job_id);
+        let path = format!("v1/jobs/{}", path_segment(job_id));
         self.request_json(Method::GET, &path, Option::<&()>::None)
             .await
     }
@@ -51,9 +55,9 @@ impl Client {
         let mut query = String::new();
         push_filter(&mut query, &filter);
         let path = if query.is_empty() {
-            format!("v1/tenants/{}/jobs", tenant_id)
+            format!("v1/tenants/{}/jobs", path_segment(tenant_id))
         } else {
-            format!("v1/tenants/{}/jobs?{}", tenant_id, query)
+            format!("v1/tenants/{}/jobs?{}", path_segment(tenant_id), query)
         };
         self.request_json(Method::GET, &path, Option::<&()>::None)
             .await
@@ -76,7 +80,7 @@ fn push_filter(out: &mut String, filter: &ListJobsFilter) {
     if let Some(cursor) = &filter.cursor {
         out.push_str(sep);
         out.push_str("cursor=");
-        out.push_str(cursor);
+        out.push_str(&path_segment(cursor));
         sep = "&";
     }
     if let Some(limit) = filter.limit {

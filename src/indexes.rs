@@ -7,11 +7,12 @@
 use reqwest::Method;
 use serde_json::json;
 
-use crate::client::Client;
+use crate::client::{path_segment, Client};
 use crate::error::Error;
 use crate::types::{
-    CreateIndexRequest, FlushResponse, Index, IndexStatus, ListIndexesResponse, LiveIndexStats,
-    RebuildGraphResponse, UpdateIndexRequest, UpsertResourceRequest, UpsertResourceResponse,
+    CompactAllResponse, CreateIndexRequest, FlushResponse, Index, IndexStatus, ListIndexesResponse,
+    LiveIndexStats, RebuildGraphResponse, UpdateIndexRequest, UpsertResourceRequest,
+    UpsertResourceResponse,
 };
 
 impl Client {
@@ -26,7 +27,7 @@ impl Client {
         &self,
         tenant_id: &str,
     ) -> Result<ListIndexesResponse, Error> {
-        let path = format!("v1/tenants/{}/indexes", tenant_id);
+        let path = format!("v1/tenants/{}/indexes", path_segment(tenant_id));
         self.request_json(Method::GET, &path, Option::<&()>::None)
             .await
     }
@@ -34,14 +35,18 @@ impl Client {
     /// `POST /v1/tenants/{tenantID}/indexes`.
     pub async fn create_index(&self, req: CreateIndexRequest) -> Result<Index, Error> {
         let tenant = self.require_tenant()?;
-        let path = format!("v1/tenants/{}/indexes", tenant);
+        let path = format!("v1/tenants/{}/indexes", path_segment(tenant));
         self.request_json(Method::POST, &path, Some(&req)).await
     }
 
     /// `GET /v1/tenants/{tenantID}/indexes/{indexID}`.
     pub async fn get_index(&self, index_id: &str) -> Result<Index, Error> {
         let tenant = self.require_tenant()?;
-        let path = format!("v1/tenants/{}/indexes/{}", tenant, index_id);
+        let path = format!(
+            "v1/tenants/{}/indexes/{}",
+            path_segment(tenant),
+            path_segment(index_id)
+        );
         self.request_json(Method::GET, &path, Option::<&()>::None)
             .await
     }
@@ -49,7 +54,11 @@ impl Client {
     /// `DELETE /v1/tenants/{tenantID}/indexes/{indexID}`.
     pub async fn delete_index(&self, index_id: &str) -> Result<(), Error> {
         let tenant = self.require_tenant()?;
-        let path = format!("v1/tenants/{}/indexes/{}", tenant, index_id);
+        let path = format!(
+            "v1/tenants/{}/indexes/{}",
+            path_segment(tenant),
+            path_segment(index_id)
+        );
         self.request_empty(Method::DELETE, &path, Option::<&()>::None)
             .await
     }
@@ -61,14 +70,22 @@ impl Client {
         req: UpdateIndexRequest,
     ) -> Result<Index, Error> {
         let tenant = self.require_tenant()?;
-        let path = format!("v1/tenants/{}/indexes/{}", tenant, index_id);
+        let path = format!(
+            "v1/tenants/{}/indexes/{}",
+            path_segment(tenant),
+            path_segment(index_id)
+        );
         self.request_json(Method::PATCH, &path, Some(&req)).await
     }
 
     /// `GET /v1/tenants/{tenantID}/indexes/{indexID}/status`.
     pub async fn get_index_status(&self, index_id: &str) -> Result<IndexStatus, Error> {
         let tenant = self.require_tenant()?;
-        let path = format!("v1/tenants/{}/indexes/{}/status", tenant, index_id);
+        let path = format!(
+            "v1/tenants/{}/indexes/{}/status",
+            path_segment(tenant),
+            path_segment(index_id)
+        );
         self.request_json(Method::GET, &path, Option::<&()>::None)
             .await
     }
@@ -76,7 +93,11 @@ impl Client {
     /// `GET /v1/tenants/{tenantID}/indexes/{indexID}/live-stats`.
     pub async fn get_live_stats(&self, index_id: &str) -> Result<LiveIndexStats, Error> {
         let tenant = self.require_tenant()?;
-        let path = format!("v1/tenants/{}/indexes/{}/live-stats", tenant, index_id);
+        let path = format!(
+            "v1/tenants/{}/indexes/{}/live-stats",
+            path_segment(tenant),
+            path_segment(index_id)
+        );
         self.request_json(Method::GET, &path, Option::<&()>::None)
             .await
     }
@@ -84,7 +105,11 @@ impl Client {
     /// `POST /v1/tenants/{tenantID}/indexes/{indexID}/clear`.
     pub async fn clear_index(&self, index_id: &str) -> Result<serde_json::Value, Error> {
         let tenant = self.require_tenant()?;
-        let path = format!("v1/tenants/{}/indexes/{}/clear", tenant, index_id);
+        let path = format!(
+            "v1/tenants/{}/indexes/{}/clear",
+            path_segment(tenant),
+            path_segment(index_id)
+        );
         self.request_json::<serde_json::Value, _>(Method::POST, &path, Some(&json!({})))
             .await
     }
@@ -95,8 +120,26 @@ impl Client {
     /// job is already running. Callers should retry after a back-off.
     pub async fn compact_index(&self, index_id: &str) -> Result<serde_json::Value, Error> {
         let tenant = self.require_tenant()?;
-        let path = format!("v1/tenants/{}/indexes/{}/compact", tenant, index_id);
+        let path = format!(
+            "v1/tenants/{}/indexes/{}/compact",
+            path_segment(tenant),
+            path_segment(index_id)
+        );
         self.request_json::<serde_json::Value, _>(Method::POST, &path, Some(&json!({})))
+            .await
+    }
+
+    /// `POST /v1/tenants/{tenantID}/indexes/compact-all`.
+    ///
+    /// Queues a compaction for every index in the tenant and returns HTTP
+    /// 202 immediately — the work happens in the background. Indexes that
+    /// cannot be compacted right now (for example one already compacting)
+    /// are reported in [`CompactAllResponse::skipped`] with a reason rather
+    /// than failing the whole call.
+    pub async fn compact_all_indexes(&self) -> Result<CompactAllResponse, Error> {
+        let tenant = self.require_tenant()?;
+        let path = format!("v1/tenants/{}/indexes/compact-all", path_segment(tenant));
+        self.request_json(Method::POST, &path, Some(&json!({})))
             .await
     }
 
@@ -112,7 +155,11 @@ impl Client {
     /// on every POST.
     pub async fn flush_index(&self, index_id: &str) -> Result<FlushResponse, Error> {
         let tenant = self.require_tenant()?;
-        let path = format!("v1/tenants/{}/indexes/{}/flush", tenant, index_id);
+        let path = format!(
+            "v1/tenants/{}/indexes/{}/flush",
+            path_segment(tenant),
+            path_segment(index_id)
+        );
         self.request_json(Method::POST, &path, Some(&json!({})))
             .await
     }
@@ -126,7 +173,11 @@ impl Client {
     /// is in progress; retry after a back-off.
     pub async fn rebuild_graph(&self, index_id: &str) -> Result<RebuildGraphResponse, Error> {
         let tenant = self.require_tenant()?;
-        let path = format!("v1/tenants/{}/indexes/{}/rebuild-graph", tenant, index_id);
+        let path = format!(
+            "v1/tenants/{}/indexes/{}/rebuild-graph",
+            path_segment(tenant),
+            path_segment(index_id)
+        );
         self.request_json(Method::POST, &path, Some(&json!({})))
             .await
     }
@@ -146,7 +197,9 @@ impl Client {
         let tenant = self.require_tenant()?;
         let path = format!(
             "v1/tenants/{}/indexes/{}/resources/{}",
-            tenant, index_id, resource_id
+            path_segment(tenant),
+            path_segment(index_id),
+            path_segment(resource_id)
         );
         self.request_json(Method::PUT, &path, Some(&req)).await
     }

@@ -11,13 +11,13 @@ use tokio::runtime::{Builder, Runtime};
 use crate::client::{Client, ClientBuilder};
 use crate::error::Error;
 use crate::types::{
-    AddDocumentsRequest, AddDocumentsResponse, BulkDeleteResponse, Chunk, ClusterHealth,
-    ClusterNodesResponse, ClusterShardsResponse, CreateApiKeyRequest, CreateApiKeyResponse,
-    CreateIndexRequest, CreateTenantRequest, DeleteChunksResponse, DeleteDocumentResponse,
-    FlushResponse, Health, ImportDocumentsRequest, ImportDocumentsResponse, Index, IndexStatus,
-    Job, ListApiKeysResponse, ListIndexesResponse, ListJobsFilter, ListJobsResponse,
-    ListSharedIndexesResponse, ListTenantsResponse, ListUserIndexesResponse, LiveIndexStats,
-    LlmSettings, MultiSearchRequest, MultiSearchResponse, PendingStatus, Ready,
+    AddDocumentsRequest, AddDocumentsResponse, BulkDeleteByExternalIDsResponse, BulkDeleteResponse,
+    Chunk, ClusterHealth, ClusterNodesResponse, ClusterShardsResponse, CreateApiKeyRequest,
+    CreateApiKeyResponse, CreateIndexRequest, CreateTenantRequest, DeleteChunksResponse,
+    DeleteDocumentResponse, FlushResponse, Health, ImportDocumentsRequest, ImportDocumentsResponse,
+    Index, IndexStatus, Job, ListApiKeysResponse, ListIndexesResponse, ListJobsFilter,
+    ListJobsResponse, ListSharedIndexesResponse, ListTenantsResponse, ListUserIndexesResponse,
+    LiveIndexStats, LlmSettings, MultiSearchRequest, MultiSearchResponse, PendingStatus, Ready,
     RebuildGraphResponse, SearchRequest, SearchResponse, SwitchEmbeddingModelRequest,
     SwitchEmbeddingModelResponse, SyncDocumentsRequest, SyncDocumentsResponse, Tenant,
     UpdateIndexRequest, UpsertResourceRequest, UpsertResourceResponse, VersionInfo,
@@ -146,7 +146,7 @@ impl_blocking_methods! {
     /// Sync wrapper for [`crate::Client::bulk_delete_documents`].
     pub fn bulk_delete_documents(&self, index_id: &str, ids: Vec<i64>) -> Result<BulkDeleteResponse, Error> => bulk_delete_documents;
     /// Sync wrapper for [`crate::Client::bulk_delete_by_external_ids`].
-    pub fn bulk_delete_by_external_ids(&self, index_id: &str, ids: Vec<String>) -> Result<BulkDeleteResponse, Error> => bulk_delete_by_external_ids;
+    pub fn bulk_delete_by_external_ids(&self, index_id: &str, ids: Vec<String>) -> Result<BulkDeleteByExternalIDsResponse, Error> => bulk_delete_by_external_ids;
     /// Sync wrapper for [`crate::Client::cleanup_orphans`].
     pub fn cleanup_orphans(&self, min_age: std::time::Duration, dry_run: bool) -> Result<crate::types::CleanupOrphansResponse, Error> => cleanup_orphans;
     /// Sync wrapper for [`crate::Client::run_index_gc`].
