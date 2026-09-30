@@ -33,8 +33,8 @@ async fn get_tenant_quota_round_trip() {
         .await;
 
     let quota = client.get_tenant_quota("t_other").await.unwrap();
-    assert_eq!(quota.max_storage_gb, Some(50));
-    assert_eq!(quota.used_storage_gb, Some(1.25));
+    assert_eq!(quota.max_storage_gb, 50);
+    assert_eq!(quota.used_storage_gb, 1.25);
 }
 
 #[tokio::test]
@@ -54,7 +54,7 @@ async fn update_tenant_quota_puts_body() {
         .update_tenant_quota("t_test", UpdateTenantQuotaRequest { max_storage_gb: 0 })
         .await
         .unwrap();
-    assert_eq!(quota.max_storage_gb, Some(0));
+    assert_eq!(quota.max_storage_gb, 0);
 }
 
 #[tokio::test]
@@ -97,12 +97,12 @@ async fn get_api_key_status_round_trip() {
 
     let status = client.get_api_key_status().await.unwrap();
     assert_eq!(status.tenants.len(), 2);
-    assert_eq!(status.tenants[0].active_keys, Some(2));
-    assert_eq!(status.tenants[0].locked, Some(true));
-    assert_eq!(status.strict_auth, Some(true));
-    assert_eq!(status.admin_token_configured, Some(true));
-    assert_eq!(status.metrics_public, Some(false));
-    assert_eq!(status.tenant_key_enforcement, Some(true));
+    assert_eq!(status.tenants[0].active_keys, 2);
+    assert!(status.tenants[0].locked);
+    assert!(status.strict_auth);
+    assert!(status.admin_token_configured);
+    assert!(!status.metrics_public);
+    assert!(status.tenant_key_enforcement);
 }
 
 fn backup_row(id: &str) -> serde_json::Value {
@@ -535,6 +535,56 @@ fn error_code_parses_every_server_code() {
     ];
     for (wire, want) in cases {
         assert_eq!(ErrorCode::parse(wire), want, "wire code {wire}");
+    }
+}
+
+#[test]
+fn error_code_covers_every_spec_enum_variant() {
+    use graphann::generated::ApiErrorCode as Spec;
+    // Exhaustive match: a new spec variant fails to compile until mapped.
+    fn expected(c: &Spec) -> ErrorCode {
+        match c {
+            Spec::InternalError => ErrorCode::Internal,
+            Spec::BadRequest => ErrorCode::BadRequest,
+            Spec::Unauthorized => ErrorCode::Unauthorized,
+            Spec::Forbidden => ErrorCode::Forbidden,
+            Spec::NotFound => ErrorCode::NotFound,
+            Spec::Conflict => ErrorCode::Conflict,
+            Spec::QuotaExceeded => ErrorCode::QuotaExceeded,
+            Spec::RateLimited => ErrorCode::RateLimited,
+            Spec::ValidationError => ErrorCode::Validation,
+            Spec::IndexNotReady => ErrorCode::IndexNotReady,
+            Spec::IndexBuilding => ErrorCode::IndexBuilding,
+            Spec::ServiceUnavailable => ErrorCode::ServiceUnavailable,
+            Spec::PayloadTooLarge => ErrorCode::PayloadTooLarge,
+            Spec::InsufficientStorage => ErrorCode::InsufficientStorage,
+            Spec::NotImplemented => ErrorCode::NotImplemented,
+            Spec::BadGateway => ErrorCode::BadGateway,
+            Spec::UnprocessableEntity => ErrorCode::UnprocessableEntity,
+        }
+    }
+    let all = [
+        Spec::InternalError,
+        Spec::BadRequest,
+        Spec::Unauthorized,
+        Spec::Forbidden,
+        Spec::NotFound,
+        Spec::Conflict,
+        Spec::QuotaExceeded,
+        Spec::RateLimited,
+        Spec::ValidationError,
+        Spec::IndexNotReady,
+        Spec::IndexBuilding,
+        Spec::ServiceUnavailable,
+        Spec::PayloadTooLarge,
+        Spec::InsufficientStorage,
+        Spec::NotImplemented,
+        Spec::BadGateway,
+        Spec::UnprocessableEntity,
+    ];
+    for c in &all {
+        let wire = c.to_string();
+        assert_eq!(ErrorCode::parse(&wire), expected(c), "wire code {wire}");
     }
 }
 

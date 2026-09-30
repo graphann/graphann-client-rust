@@ -10,12 +10,12 @@ service.
 
 ## Install
 
-Install the v0.10.0 GitHub release with a tagged Git dependency. This crate
+Install the v0.10.1 GitHub release with a tagged Git dependency. This crate
 is distributed through GitHub, not crates.io.
 
 ```toml
 [dependencies]
-graphann = { git = "https://github.com/graphann/graphann-client-rust", tag = "v0.10.0" }
+graphann = { git = "https://github.com/graphann/graphann-client-rust", tag = "v0.10.1" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 

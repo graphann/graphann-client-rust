@@ -4,6 +4,31 @@ All notable changes to the `graphann` Rust SDK are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.10.1] - 2026-09-30
+
+### Changed
+
+- Regenerated types from the refreshed spec. `TenantQuotaResponse`,
+  `APIKeyStatusResponse` and `APIKeyStatusTenantRow` fields are now required,
+  so `max_storage_gb`, `used_storage_gb`, `active_keys`, `locked`,
+  `strict_auth`, `admin_token_configured`, `metrics_public` and
+  `tenant_key_enforcement` are plain values, not `Option`.
+- The generated `ApiErrorCode` enum gains `BadGateway` and
+  `UnprocessableEntity`. `ErrorCode` already covered both.
+
+### Fixed
+
+- `AGENTS.md` snippets now compile against the real API. They no longer use
+  `..Default::default()` on types without `Default` or pass a string where
+  `Compression` is required.
+- Two `cargo doc` warnings (private `GZIP_THRESHOLD_BYTES` link, unresolved
+  `LLMSettingsHandlers` link).
+
+### Added
+
+- Tests: `ErrorCode` maps every generated `ApiErrorCode` variant, and the
+  `AGENTS.md` code blocks compile under `cargo test --doc`.
+
 ## [0.10.0] - 2026-09-30
 
 ### Added

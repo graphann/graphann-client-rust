@@ -47,7 +47,7 @@ org/user ids as explicit arguments instead.
 
 ```rust
 use graphann::{
-    AddDocumentsRequest, CreateIndexRequest, CreateTenantRequest, Document,
+    AddDocumentsRequest, Compression, CreateIndexRequest, CreateTenantRequest, Document,
     SearchRequest,
 };
 
@@ -57,42 +57,47 @@ let tenant = client
     .create_tenant(CreateTenantRequest { id: None, name: "demo".into() })
     .await?;
 
-// Index. compression: "none" | "scalar" | "binary" | "pq" | "recompute".
+// Index. `Compression`: X (uncompressed, wire "") | Scalar | Binary | Pq | Recompute.
 let index = client
     .create_index(CreateIndexRequest {
+        id: None,
         name: "docs".into(),
-        compression: Some("pq".into()),
+        description: None,
+        compression: Some(Compression::Pq),
         approximate: Some(true),
-        ..Default::default()
+        chunk_size: None,
+        chunk_overlap: None,
     })
     .await?;
+let index_id = index.id.unwrap_or_default();
 
 // Ingest text. The server embeds each document.
 let resp = client
     .add_documents(
-        &index.id,
+        &index_id,
         AddDocumentsRequest {
             documents: vec![Document {
                 id: Some("doc-1".into()),
-                text: "GraphANN stores graph topology, not embeddings.".into(),
+                text: Some("GraphANN stores graph topology, not embeddings.".into()),
                 ..Default::default()
             }],
-            ..Default::default()
+            defer_save: false,
+            bulk: false,
         },
     )
     .await?;
-println!("added {} chunks", resp.added);
+println!("added {:?} chunks", resp.added);
 
 // Search by text.
 let hits = client
-    .search(&index.id, SearchRequest {
+    .search(&index_id, SearchRequest {
         query: Some("storage savings".into()),
         k: 10,
         ..Default::default()
     })
     .await?;
 for r in &hits.results {
-    println!("{} score={:.3}", r.id, r.score);
+    println!("{:?} score={:?}", r.id, r.score);
 }
 # Ok(()) }
 ```
@@ -114,11 +119,12 @@ let resp = client
     .add_documents(index_id, AddDocumentsRequest {
         documents: vec![Document {
             id: Some("doc-1".into()),
-            text: "alpha".into(),
-            vector: Some(vec![0.5, 0.25, -1.0]),
+            text: Some("alpha".into()),
+            vector: vec![0.5, 0.25, -1.0],
             ..Default::default()
         }],
-        ..Default::default()
+        defer_save: false,
+        bulk: false,
     })
     .await?;
 # let _ = resp; Ok(()) }
@@ -153,8 +159,8 @@ let resp = client
     .await?;
 for hit in &resp.results {
     match hit.rerank_score {
-        Some(s) => println!("{} rerank={:.3} cosine={:.3}", hit.id, s, hit.score),
-        None => println!("{} cosine={:.3}", hit.id, hit.score),
+        Some(s) => println!("{:?} rerank={s:.3} cosine={:?}", hit.id, hit.score),
+        None => println!("{:?} cosine={:?}", hit.id, hit.score),
     }
 }
 # Ok(()) }
@@ -188,7 +194,7 @@ client
 
 // Persist the in-memory delta and build the deferred graph.
 let flushed = client.flush_index(index_id).await?;
-assert!(flushed.flushed);
+assert_eq!(flushed.flushed, Some(true));
 # Ok(()) }
 ```
 
@@ -205,19 +211,18 @@ immediately; the server stores only an argon2id hash. List returns the
 last_used_at }`.
 
 ```rust
-use graphann::CreateApiKeyRequest;
+use graphann::{CreateApiKeyRequest, CreateApiKeyRequestRole};
 
 # async fn run(client: graphann::Client) -> Result<(), graphann::Error> {
 let created = client
     .create_api_key(CreateApiKeyRequest {
         user_id: "u_alice".into(),
         name: "ci-key".into(),
+        role: Some(CreateApiKeyRequestRole::Editor),
     })
     .await?;
 // Store this NOW — it is never returned again.
-if let Some(secret) = created.plaintext {
-    println!("save this key: {secret}");
-}
+println!("save this key: {}", created.plaintext);
 
 let keys = client.list_api_keys().await?;
 for k in &keys.api_keys {
@@ -243,7 +248,7 @@ use graphann::{Error, SearchRequest};
 
 # async fn run(client: graphann::Client, index_id: &str) {
 match client.search(index_id, SearchRequest { k: 10, ..Default::default() }).await {
-    Ok(resp) => println!("{} hits", resp.total),
+    Ok(resp) => println!("{:?} hits", resp.total),
     Err(Error::NotFound(msg)) => eprintln!("missing: {msg}"),
     Err(Error::Conflict(msg)) => eprintln!("conflict: {msg}"),
     Err(Error::PayloadTooLarge(msg)) => eprintln!("too big: {msg}"),

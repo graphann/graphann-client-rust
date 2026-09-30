@@ -1,7 +1,7 @@
 //! LLM-settings endpoints on [`crate::Client`].
 //!
 //! Routes registered in `internal/server/routes.go` under
-//! `setupV1Routes` when an [`LLMSettingsHandlers`] instance is wired.
+//! `setupV1Routes` when an `LLMSettingsHandlers` instance is wired.
 //! The server stores settings on the per-org tenant; reads return the
 //! defaults when no tenant exists yet so the UI can render a fresh form
 //! without a hard 404.

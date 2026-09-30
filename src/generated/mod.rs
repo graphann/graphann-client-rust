@@ -420,7 +420,9 @@ impl ::std::convert::From<&AdminGcResponse> for AdminGcResponse {
 ///        "service_unavailable",
 ///        "payload_too_large",
 ///        "insufficient_storage",
-///        "not_implemented"
+///        "not_implemented",
+///        "bad_gateway",
+///        "unprocessable_entity"
 ///      ]
 ///    },
 ///    "details": {
@@ -472,7 +474,9 @@ impl ::std::convert::From<&ApiError> for ApiError {
 ///    "service_unavailable",
 ///    "payload_too_large",
 ///    "insufficient_storage",
-///    "not_implemented"
+///    "not_implemented",
+///    "bad_gateway",
+///    "unprocessable_entity"
 ///  ]
 ///}
 /// ```
@@ -520,6 +524,10 @@ pub enum ApiErrorCode {
     InsufficientStorage,
     #[serde(rename = "not_implemented")]
     NotImplemented,
+    #[serde(rename = "bad_gateway")]
+    BadGateway,
+    #[serde(rename = "unprocessable_entity")]
+    UnprocessableEntity,
 }
 impl ::std::convert::From<&Self> for ApiErrorCode {
     fn from(value: &ApiErrorCode) -> Self {
@@ -544,6 +552,8 @@ impl ::std::fmt::Display for ApiErrorCode {
             Self::PayloadTooLarge => f.write_str("payload_too_large"),
             Self::InsufficientStorage => f.write_str("insufficient_storage"),
             Self::NotImplemented => f.write_str("not_implemented"),
+            Self::BadGateway => f.write_str("bad_gateway"),
+            Self::UnprocessableEntity => f.write_str("unprocessable_entity"),
         }
     }
 }
@@ -566,6 +576,8 @@ impl ::std::str::FromStr for ApiErrorCode {
             "payload_too_large" => Ok(Self::PayloadTooLarge),
             "insufficient_storage" => Ok(Self::InsufficientStorage),
             "not_implemented" => Ok(Self::NotImplemented),
+            "bad_gateway" => Ok(Self::BadGateway),
+            "unprocessable_entity" => Ok(Self::UnprocessableEntity),
             _ => Err("invalid value".into()),
         }
     }
@@ -650,6 +662,13 @@ impl ::std::convert::From<&ApiKeyListItem> for ApiKeyListItem {
 /// ```json
 ///{
 ///  "type": "object",
+///  "required": [
+///    "admin_token_configured",
+///    "metrics_public",
+///    "strict_auth",
+///    "tenant_key_enforcement",
+///    "tenants"
+///  ],
 ///  "properties": {
 ///    "admin_token_configured": {
 ///      "description": "Whether the node admin token (--admin-token) is set. Never the token itself.",
@@ -679,35 +698,19 @@ impl ::std::convert::From<&ApiKeyListItem> for ApiKeyListItem {
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct ApiKeyStatusResponse {
     ///Whether the node admin token (--admin-token) is set. Never the token itself.
-    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
-    pub admin_token_configured: ::std::option::Option<bool>,
-    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
-    pub metrics_public: ::std::option::Option<bool>,
-    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
-    pub strict_auth: ::std::option::Option<bool>,
+    pub admin_token_configured: bool,
+    pub metrics_public: bool,
+    pub strict_auth: bool,
     ///False only when GRAPHANN_TENANT_KEY_ENFORCEMENT=off.
-    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
-    pub tenant_key_enforcement: ::std::option::Option<bool>,
+    pub tenant_key_enforcement: bool,
     /// Scoped to the caller: every tenant for a node admin, only the
     /// caller's own tenant for a tenant-authenticated caller, or
     /// every tenant except keyed ones for an anonymous caller.
-    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
     pub tenants: ::std::vec::Vec<ApiKeyStatusTenantRow>,
 }
 impl ::std::convert::From<&ApiKeyStatusResponse> for ApiKeyStatusResponse {
     fn from(value: &ApiKeyStatusResponse) -> Self {
         value.clone()
-    }
-}
-impl ::std::default::Default for ApiKeyStatusResponse {
-    fn default() -> Self {
-        Self {
-            admin_token_configured: Default::default(),
-            metrics_public: Default::default(),
-            strict_auth: Default::default(),
-            tenant_key_enforcement: Default::default(),
-            tenants: Default::default(),
-        }
     }
 }
 ///`ApiKeyStatusTenantRow`
@@ -717,6 +720,12 @@ impl ::std::default::Default for ApiKeyStatusResponse {
 /// ```json
 ///{
 ///  "type": "object",
+///  "required": [
+///    "active_keys",
+///    "locked",
+///    "tenant_id",
+///    "tenant_name"
+///  ],
 ///  "properties": {
 ///    "active_keys": {
 ///      "description": "Number of active (non-revoked) API keys this tenant holds.",
@@ -739,31 +748,17 @@ impl ::std::default::Default for ApiKeyStatusResponse {
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct ApiKeyStatusTenantRow {
     ///Number of active (non-revoked) API keys this tenant holds.
-    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
-    pub active_keys: ::std::option::Option<i64>,
+    pub active_keys: i64,
     /// Whether the tenant may be addressed only with one of its own
     /// keys (the per-tenant key rule): active_keys > 0 AND the rule's
     /// kill switch (GRAPHANN_TENANT_KEY_ENFORCEMENT=off) is not set.
-    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
-    pub locked: ::std::option::Option<bool>,
-    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
-    pub tenant_id: ::std::option::Option<::std::string::String>,
-    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
-    pub tenant_name: ::std::option::Option<::std::string::String>,
+    pub locked: bool,
+    pub tenant_id: ::std::string::String,
+    pub tenant_name: ::std::string::String,
 }
 impl ::std::convert::From<&ApiKeyStatusTenantRow> for ApiKeyStatusTenantRow {
     fn from(value: &ApiKeyStatusTenantRow) -> Self {
         value.clone()
-    }
-}
-impl ::std::default::Default for ApiKeyStatusTenantRow {
-    fn default() -> Self {
-        Self {
-            active_keys: Default::default(),
-            locked: Default::default(),
-            tenant_id: Default::default(),
-            tenant_name: Default::default(),
-        }
     }
 }
 ///`BackupChunkInfo`
@@ -8447,6 +8442,10 @@ impl ::std::default::Default for TenantListEntry {
 /// ```json
 ///{
 ///  "type": "object",
+///  "required": [
+///    "max_storage_gb",
+///    "used_storage_gb"
+///  ],
 ///  "properties": {
 ///    "max_storage_gb": {
 ///      "description": "Storage quota in GB. 0 means no quota.",
@@ -8463,22 +8462,12 @@ impl ::std::default::Default for TenantListEntry {
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct TenantQuotaResponse {
     ///Storage quota in GB. 0 means no quota.
-    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
-    pub max_storage_gb: ::std::option::Option<i64>,
-    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
-    pub used_storage_gb: ::std::option::Option<f64>,
+    pub max_storage_gb: i64,
+    pub used_storage_gb: f64,
 }
 impl ::std::convert::From<&TenantQuotaResponse> for TenantQuotaResponse {
     fn from(value: &TenantQuotaResponse) -> Self {
         value.clone()
-    }
-}
-impl ::std::default::Default for TenantQuotaResponse {
-    fn default() -> Self {
-        Self {
-            max_storage_gb: Default::default(),
-            used_storage_gb: Default::default(),
-        }
     }
 }
 ///`TenantResponse`

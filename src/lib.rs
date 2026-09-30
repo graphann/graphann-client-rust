@@ -56,6 +56,10 @@
 #[doc = include_str!("../README.md")]
 mod readme_doctest {}
 
+#[cfg(doctest)]
+#[doc = include_str!("../AGENTS.md")]
+mod agents_doctest {}
+
 mod cache;
 mod client;
 mod error;

@@ -72,7 +72,7 @@ pub struct ClientConfig {
     pub(crate) singleflight: bool,
     pub(crate) extra_headers: HeaderMap,
     pub(crate) user_agent: String,
-    /// When `true`, request bodies above [`GZIP_THRESHOLD_BYTES`] are
+    /// When `true`, request bodies above `GZIP_THRESHOLD_BYTES` are
     /// transparently compressed with gzip and sent with
     /// `Content-Encoding: gzip`. The graphann server does NOT decode
     /// gzipped request bodies — enabling this against a stock server
@@ -188,7 +188,7 @@ impl ClientBuilder {
     }
 
     /// Enable transparent gzip compression of request bodies above
-    /// [`GZIP_THRESHOLD_BYTES`] (64 KiB). Default `false`.
+    /// `GZIP_THRESHOLD_BYTES` (64 KiB). Default `false`.
     ///
     /// **Important:** the graphann HTTP server does not decode
     /// `Content-Encoding: gzip` on request bodies. Leaving this off is

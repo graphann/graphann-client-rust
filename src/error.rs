@@ -156,9 +156,9 @@ pub enum ErrorCode {
     InsufficientStorage,
     /// Endpoint exists but the operation is not implemented.
     NotImplemented,
-    /// Upstream dependency failed. Emitted by the server, absent from the spec enum.
+    /// Upstream dependency failed.
     BadGateway,
-    /// Well-formed request the server cannot process. Emitted by the server, absent from the spec enum.
+    /// Well-formed request the server cannot process.
     UnprocessableEntity,
     /// Unrecognised code (forward-compatible escape hatch).
     Other,
