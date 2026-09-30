@@ -11,16 +11,21 @@ use tokio::runtime::{Builder, Runtime};
 use crate::client::{Client, ClientBuilder};
 use crate::error::Error;
 use crate::types::{
-    AddDocumentsRequest, AddDocumentsResponse, BulkDeleteByExternalIDsResponse, BulkDeleteResponse,
-    Chunk, ClusterHealth, ClusterNodesResponse, ClusterShardsResponse, CreateApiKeyRequest,
+    AddDocumentsRequest, AddDocumentsResponse, AdminBackupList, AdminGcResponse,
+    ApiKeyStatusResponse, BackupScheduleStatus, BulkDeleteByExternalIDsResponse,
+    BulkDeleteResponse, Chunk, ClearPendingResponse, ClearResponse, ClusterHealth,
+    ClusterNodesResponse, ClusterShardsResponse, CompactResponse, CreateApiKeyRequest,
     CreateApiKeyResponse, CreateIndexRequest, CreateTenantRequest, DeleteChunksResponse,
-    DeleteDocumentResponse, FlushResponse, Health, ImportDocumentsRequest, ImportDocumentsResponse,
-    Index, IndexStatus, Job, ListApiKeysResponse, ListIndexesResponse, ListJobsFilter,
+    DeleteDocumentResponse, DeleteTenantResponse, FlushResponse, GetDocumentResponse, Health,
+    ImportDocumentsRequest, ImportDocumentsResponse, Index, IndexStatus, Job,
+    ListAllBackupsOptions, ListApiKeysResponse, ListIndexesResponse, ListJobsFilter,
     ListJobsResponse, ListSharedIndexesResponse, ListTenantsResponse, ListUserIndexesResponse,
-    LiveIndexStats, LlmSettings, MultiSearchRequest, MultiSearchResponse, PendingStatus, Ready,
-    RebuildGraphResponse, SearchRequest, SearchResponse, SwitchEmbeddingModelRequest,
-    SwitchEmbeddingModelResponse, SyncDocumentsRequest, SyncDocumentsResponse, Tenant,
-    UpdateIndexRequest, UpsertResourceRequest, UpsertResourceResponse, VersionInfo,
+    LiveIndexStats, LlmSettings, LlmSettingsPatch, MultiSearchRequest, MultiSearchResponse,
+    PendingStatus, ProcessPendingResponse, Ready, RebuildGraphResponse, SearchRequest,
+    SearchResponse, SwitchEmbeddingModelRequest, SwitchEmbeddingModelResponse,
+    SyncDocumentsRequest, SyncDocumentsResponse, Tenant, TenantQuotaResponse, TenantResponse,
+    UpdateIndexRequest, UpdateTenantQuotaRequest, UpsertResourceRequest, UpsertResourceResponse,
+    VersionInfo,
 };
 
 /// Synchronous client built on top of an internal Tokio runtime.
@@ -100,11 +105,21 @@ impl_blocking_methods! {
     /// Sync wrapper for [`crate::Client::list_tenants`].
     pub fn list_tenants(&self) -> Result<ListTenantsResponse, Error> => list_tenants;
     /// Sync wrapper for [`crate::Client::create_tenant`].
-    pub fn create_tenant(&self, req: CreateTenantRequest) -> Result<Tenant, Error> => create_tenant;
+    pub fn create_tenant(&self, req: CreateTenantRequest) -> Result<TenantResponse, Error> => create_tenant;
     /// Sync wrapper for [`crate::Client::get_tenant`].
     pub fn get_tenant(&self, tenant_id: &str) -> Result<Tenant, Error> => get_tenant;
+    /// Sync wrapper for [`crate::Client::get_tenant_quota`].
+    pub fn get_tenant_quota(&self, tenant_id: &str) -> Result<TenantQuotaResponse, Error> => get_tenant_quota;
+    /// Sync wrapper for [`crate::Client::update_tenant_quota`].
+    pub fn update_tenant_quota(&self, tenant_id: &str, req: UpdateTenantQuotaRequest) -> Result<TenantQuotaResponse, Error> => update_tenant_quota;
+    /// Sync wrapper for [`crate::Client::get_api_key_status`].
+    pub fn get_api_key_status(&self) -> Result<ApiKeyStatusResponse, Error> => get_api_key_status;
+    /// Sync wrapper for [`crate::Client::list_all_backups`].
+    pub fn list_all_backups(&self, opts: ListAllBackupsOptions) -> Result<AdminBackupList, Error> => list_all_backups;
+    /// Sync wrapper for [`crate::Client::get_backup_status`].
+    pub fn get_backup_status(&self) -> Result<BackupScheduleStatus, Error> => get_backup_status;
     /// Sync wrapper for [`crate::Client::delete_tenant`].
-    pub fn delete_tenant(&self, tenant_id: &str) -> Result<(), Error> => delete_tenant;
+    pub fn delete_tenant(&self, tenant_id: &str) -> Result<DeleteTenantResponse, Error> => delete_tenant;
 
     /// Sync wrapper for [`crate::Client::list_indexes`].
     pub fn list_indexes(&self) -> Result<ListIndexesResponse, Error> => list_indexes;
@@ -121,9 +136,9 @@ impl_blocking_methods! {
     /// Sync wrapper for [`crate::Client::get_live_stats`].
     pub fn get_live_stats(&self, index_id: &str) -> Result<LiveIndexStats, Error> => get_live_stats;
     /// Sync wrapper for [`crate::Client::clear_index`].
-    pub fn clear_index(&self, index_id: &str) -> Result<serde_json::Value, Error> => clear_index;
+    pub fn clear_index(&self, index_id: &str) -> Result<ClearResponse, Error> => clear_index;
     /// Sync wrapper for [`crate::Client::compact_index`].
-    pub fn compact_index(&self, index_id: &str) -> Result<serde_json::Value, Error> => compact_index;
+    pub fn compact_index(&self, index_id: &str) -> Result<CompactResponse, Error> => compact_index;
     /// Sync wrapper for [`crate::Client::flush_index`].
     pub fn flush_index(&self, index_id: &str) -> Result<FlushResponse, Error> => flush_index;
     /// Sync wrapper for [`crate::Client::rebuild_graph`].
@@ -136,11 +151,11 @@ impl_blocking_methods! {
     /// Sync wrapper for [`crate::Client::get_pending_status`].
     pub fn get_pending_status(&self, index_id: &str) -> Result<PendingStatus, Error> => get_pending_status;
     /// Sync wrapper for [`crate::Client::process_pending`].
-    pub fn process_pending(&self, index_id: &str) -> Result<serde_json::Value, Error> => process_pending;
+    pub fn process_pending(&self, index_id: &str) -> Result<ProcessPendingResponse, Error> => process_pending;
     /// Sync wrapper for [`crate::Client::clear_pending`].
-    pub fn clear_pending(&self, index_id: &str) -> Result<serde_json::Value, Error> => clear_pending;
+    pub fn clear_pending(&self, index_id: &str) -> Result<ClearPendingResponse, Error> => clear_pending;
     /// Sync wrapper for [`crate::Client::get_document`].
-    pub fn get_document(&self, index_id: &str, doc_id: i64) -> Result<serde_json::Value, Error> => get_document;
+    pub fn get_document(&self, index_id: &str, doc_id: i64) -> Result<GetDocumentResponse, Error> => get_document;
     /// Sync wrapper for [`crate::Client::delete_document`].
     pub fn delete_document(&self, index_id: &str, doc_id: i64) -> Result<DeleteDocumentResponse, Error> => delete_document;
     /// Sync wrapper for [`crate::Client::bulk_delete_documents`].
@@ -152,7 +167,7 @@ impl_blocking_methods! {
     /// Sync wrapper for [`crate::Client::run_index_gc`].
     pub fn run_index_gc(&self, index_id: &str) -> Result<crate::types::GCResponse, Error> => run_index_gc;
     /// Sync wrapper for [`crate::Client::run_admin_gc`].
-    pub fn run_admin_gc(&self) -> Result<crate::types::GCResponse, Error> => run_admin_gc;
+    pub fn run_admin_gc(&self) -> Result<AdminGcResponse, Error> => run_admin_gc;
     /// Sync wrapper for [`crate::Client::get_chunk`].
     pub fn get_chunk(&self, index_id: &str, chunk_id: i64) -> Result<Chunk, Error> => get_chunk;
     /// Sync wrapper for [`crate::Client::delete_chunks`].
@@ -178,7 +193,7 @@ impl_blocking_methods! {
     /// Sync wrapper for [`crate::Client::get_llm_settings`].
     pub fn get_llm_settings(&self, org_id: &str) -> Result<LlmSettings, Error> => get_llm_settings;
     /// Sync wrapper for [`crate::Client::update_llm_settings`].
-    pub fn update_llm_settings(&self, org_id: &str, settings: LlmSettings) -> Result<LlmSettings, Error> => update_llm_settings;
+    pub fn update_llm_settings(&self, org_id: &str, settings: LlmSettingsPatch) -> Result<LlmSettings, Error> => update_llm_settings;
     /// Sync wrapper for [`crate::Client::delete_llm_settings`].
     pub fn delete_llm_settings(&self, org_id: &str) -> Result<LlmSettings, Error> => delete_llm_settings;
 

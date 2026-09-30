@@ -63,6 +63,8 @@ async fn main() -> Result<(), Error> {
             description: Some("Demo index".into()),
             approximate: None,
             compression: None,
+            chunk_size: None,
+            chunk_overlap: None,
         })
         .await?;
     // Every response field is optional in the spec, so pin the id once and

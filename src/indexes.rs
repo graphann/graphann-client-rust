@@ -10,9 +10,9 @@ use serde_json::json;
 use crate::client::{path_segment, Client};
 use crate::error::Error;
 use crate::types::{
-    CompactAllResponse, CreateIndexRequest, FlushResponse, Index, IndexStatus, ListIndexesResponse,
-    LiveIndexStats, RebuildGraphResponse, UpdateIndexRequest, UpsertResourceRequest,
-    UpsertResourceResponse,
+    ClearResponse, CompactAllResponse, CompactResponse, CreateIndexRequest, FlushResponse, Index,
+    IndexStatus, ListIndexesResponse, LiveIndexStats, RebuildGraphResponse, UpdateIndexRequest,
+    UpsertResourceRequest, UpsertResourceResponse,
 };
 
 impl Client {
@@ -103,14 +103,14 @@ impl Client {
     }
 
     /// `POST /v1/tenants/{tenantID}/indexes/{indexID}/clear`.
-    pub async fn clear_index(&self, index_id: &str) -> Result<serde_json::Value, Error> {
+    pub async fn clear_index(&self, index_id: &str) -> Result<ClearResponse, Error> {
         let tenant = self.require_tenant()?;
         let path = format!(
             "v1/tenants/{}/indexes/{}/clear",
             path_segment(tenant),
             path_segment(index_id)
         );
-        self.request_json::<serde_json::Value, _>(Method::POST, &path, Some(&json!({})))
+        self.request_json(Method::POST, &path, Some(&json!({})))
             .await
     }
 
@@ -118,14 +118,14 @@ impl Client {
     ///
     /// Returns [`crate::error::Error::Conflict`] (HTTP 409) when a compaction
     /// job is already running. Callers should retry after a back-off.
-    pub async fn compact_index(&self, index_id: &str) -> Result<serde_json::Value, Error> {
+    pub async fn compact_index(&self, index_id: &str) -> Result<CompactResponse, Error> {
         let tenant = self.require_tenant()?;
         let path = format!(
             "v1/tenants/{}/indexes/{}/compact",
             path_segment(tenant),
             path_segment(index_id)
         );
-        self.request_json::<serde_json::Value, _>(Method::POST, &path, Some(&json!({})))
+        self.request_json(Method::POST, &path, Some(&json!({})))
             .await
     }
 

@@ -12,10 +12,11 @@ mod common;
 use std::time::Duration;
 
 use graphann::{
-    AddDocumentsRequest, ApiError, ClientBuilder, ClusterHealthResponseStatus, Compression,
-    CreateApiKeyRequest, CreateIndexRequest, CreateTenantRequest, Document, Error,
-    HealthResponseStatus, ListJobsFilter, LlmSettings, LlmSettingsProvider, ReadyResponseStatus,
-    SearchFilter, SearchRequest, SearchResponse, SwitchEmbeddingModelRequest,
+    AddDocumentsRequest, ApiError, ClearPendingResponseStatus, ClientBuilder,
+    ClusterHealthResponseStatus, Compression, CreateApiKeyRequest, CreateIndexRequest,
+    CreateTenantRequest, Document, Error, HealthResponseStatus, ListJobsFilter, LlmSettingsPatch,
+    LlmSettingsPatchProvider, LlmSettingsProvider, ReadyResponseStatus, SearchFilter,
+    SearchRequest, SearchResponse, SwitchEmbeddingModelRequest,
     SwitchEmbeddingModelRequestEmbeddingBackend, SyncDocument, SyncDocumentsRequest,
     SyncDocumentsResponseIndexType, UpsertResourceRequest, UpsertResourceResponseOperation,
 };
@@ -89,6 +90,8 @@ async fn create_index_round_trip() {
             compression: None,
             description: None,
             id: None,
+            chunk_size: None,
+            chunk_overlap: None,
         })
         .await
         .unwrap();
@@ -370,8 +373,8 @@ async fn clear_pending_round_trip() {
         .mount(&server)
         .await;
     let v = client.clear_pending("i_abc").await.unwrap();
-    assert_eq!(v["index_id"], "i_abc");
-    assert_eq!(v["status"], "cleared");
+    assert_eq!(v.index_id.as_deref(), Some("i_abc"));
+    assert_eq!(v.status, Some(ClearPendingResponseStatus::Cleared));
 }
 
 #[tokio::test]
@@ -383,13 +386,14 @@ async fn process_pending_round_trip() {
             "index_id": "i_abc",
             "processed": 3,
             "chunks_created": 5,
-            "chunk_ids": [1, 2, 3, 4, 5],
+            "chunk_ids": ["c1", "c2", "c3", "c4", "c5"],
         })))
         .mount(&server)
         .await;
     let v = client.process_pending("i_abc").await.unwrap();
-    assert_eq!(v["processed"], 3);
-    assert_eq!(v["chunks_created"], 5);
+    assert_eq!(v.processed, Some(3));
+    assert_eq!(v.chunks_created, Some(5));
+    assert_eq!(v.chunk_ids.len(), 5);
 }
 
 #[tokio::test]
@@ -529,8 +533,8 @@ async fn llm_settings_update_uses_patch() {
     let merged = client
         .update_llm_settings(
             "org_demo",
-            LlmSettings {
-                provider: Some(LlmSettingsProvider::Ollama),
+            LlmSettingsPatch {
+                provider: Some(LlmSettingsPatchProvider::Ollama),
                 model: Some("llama3".into()),
                 temperature: Some(0.2),
                 ..Default::default()
@@ -664,6 +668,8 @@ async fn create_index_with_compression_and_approximate() {
             approximate: Some(true),
             description: None,
             id: None,
+            chunk_size: None,
+            chunk_overlap: None,
         })
         .await
         .unwrap();
@@ -1154,6 +1160,8 @@ async fn compress_requests_opt_in_skips_small_bodies() {
             compression: None,
             description: None,
             id: None,
+            chunk_size: None,
+            chunk_overlap: None,
         })
         .await
         .expect("small body must skip gzip even when opt-in is set");
@@ -1187,6 +1195,7 @@ async fn create_api_key_parses_plaintext_field() {
         .create_api_key(CreateApiKeyRequest {
             user_id: "u_alice".into(),
             name: "ci-key".into(),
+            role: None,
         })
         .await
         .unwrap();
@@ -1203,6 +1212,7 @@ async fn create_api_key_request_serialises_both_fields() {
     let v = serde_json::to_value(CreateApiKeyRequest {
         user_id: String::new(),
         name: "label".into(),
+        role: None,
     })
     .unwrap();
     assert_eq!(v, json!({"user_id": "", "name": "label"}));

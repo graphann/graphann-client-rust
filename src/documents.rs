@@ -9,11 +9,12 @@ use crate::client::{path_segment, Client};
 use crate::error::Error;
 use crate::pagination::{Page, PageStream};
 use crate::types::{
-    AddDocumentsRequest, AddDocumentsResponse, BulkDeleteByExternalIDsResponse,
+    AddDocumentsRequest, AddDocumentsResponse, AdminGcResponse, BulkDeleteByExternalIDsResponse,
     BulkDeleteByExternalIdsRequest, BulkDeleteDocumentsRequest, BulkDeleteResponse, Chunk,
-    CleanupOrphansResponse, DeleteChunksRequest, DeleteChunksResponse, DeleteDocumentResponse,
-    DocumentEntry, GCResponse, ImportDocumentsRequest, ImportDocumentsResponse, ListDocumentsPage,
-    PendingStatus,
+    CleanupOrphansResponse, ClearPendingResponse, DeleteChunksRequest, DeleteChunksResponse,
+    DeleteDocumentResponse, DocumentEntry, GCResponse, GetDocumentResponse, ImportDocumentsRequest,
+    ImportDocumentsResponse, ListDocumentsOptions, ListDocumentsPage, PendingStatus,
+    ProcessPendingResponse,
 };
 
 impl Client {
@@ -61,26 +62,26 @@ impl Client {
     }
 
     /// `POST /v1/tenants/{tenantID}/indexes/{indexID}/process`.
-    pub async fn process_pending(&self, index_id: &str) -> Result<serde_json::Value, Error> {
+    pub async fn process_pending(&self, index_id: &str) -> Result<ProcessPendingResponse, Error> {
         let tenant = self.require_tenant()?;
         let path = format!(
             "v1/tenants/{}/indexes/{}/process",
             path_segment(tenant),
             path_segment(index_id)
         );
-        self.request_json::<serde_json::Value, _>(Method::POST, &path, Some(&json!({})))
+        self.request_json(Method::POST, &path, Some(&json!({})))
             .await
     }
 
     /// `DELETE /v1/tenants/{tenantID}/indexes/{indexID}/pending`.
-    pub async fn clear_pending(&self, index_id: &str) -> Result<serde_json::Value, Error> {
+    pub async fn clear_pending(&self, index_id: &str) -> Result<ClearPendingResponse, Error> {
         let tenant = self.require_tenant()?;
         let path = format!(
             "v1/tenants/{}/indexes/{}/pending",
             path_segment(tenant),
             path_segment(index_id)
         );
-        self.request_json::<(), serde_json::Value>(Method::DELETE, &path, Option::<&()>::None)
+        self.request_json(Method::DELETE, &path, Option::<&()>::None)
             .await
     }
 
@@ -89,7 +90,7 @@ impl Client {
         &self,
         index_id: &str,
         doc_id: i64,
-    ) -> Result<serde_json::Value, Error> {
+    ) -> Result<GetDocumentResponse, Error> {
         let tenant = self.require_tenant()?;
         let path = format!(
             "v1/tenants/{}/indexes/{}/documents/{}",
@@ -97,7 +98,7 @@ impl Client {
             path_segment(index_id),
             doc_id
         );
-        self.request_json::<(), serde_json::Value>(Method::GET, &path, Option::<&()>::None)
+        self.request_json(Method::GET, &path, Option::<&()>::None)
             .await
     }
 
@@ -197,7 +198,7 @@ impl Client {
     /// drive the stream. Each page contains its items plus a cursor for the
     /// following page; the stream completes once `next_cursor` is absent.
     pub fn list_documents(&self, index_id: &str) -> PageStream<DocumentEntry> {
-        self.list_documents_with_prefix(index_id, "")
+        self.list_documents_with_options(index_id, ListDocumentsOptions::default())
     }
 
     /// Same as [`Client::list_documents`] but filters by external-id prefix.
@@ -206,32 +207,35 @@ impl Client {
         index_id: &str,
         prefix: &str,
     ) -> PageStream<DocumentEntry> {
+        self.list_documents_with_options(
+            index_id,
+            ListDocumentsOptions {
+                prefix: Some(prefix.to_string()),
+                ..Default::default()
+            },
+        )
+    }
+
+    /// Same as [`Client::list_documents`] with the prefix and page size
+    /// taken from `opts`.
+    pub fn list_documents_with_options(
+        &self,
+        index_id: &str,
+        opts: ListDocumentsOptions,
+    ) -> PageStream<DocumentEntry> {
         let client = self.clone();
         let index_id = index_id.to_string();
-        let prefix = prefix.to_string();
 
         PageStream::new(move |cursor: Option<String>| {
             let client = client.clone();
             let index_id = index_id.clone();
-            let prefix = prefix.clone();
+            let opts = opts.clone();
             async move {
                 let tenant =
                     client.config().tenant_id.clone().ok_or_else(|| {
                         Error::Builder("no tenant id configured on client".into())
                     })?;
-                let mut path = format!(
-                    "v1/tenants/{}/indexes/{}/documents",
-                    path_segment(&tenant),
-                    path_segment(&index_id)
-                );
-                let mut sep = '?';
-                if !prefix.is_empty() {
-                    path.push_str(&format!("{sep}prefix={}", path_segment(&prefix)));
-                    sep = '&';
-                }
-                if let Some(c) = cursor.as_ref() {
-                    path.push_str(&format!("{sep}cursor={}", path_segment(c)));
-                }
+                let path = documents_path(&tenant, &index_id, &opts, cursor.as_deref());
                 let resp: ListDocumentsPage = client
                     .request_json(Method::GET, &path, Option::<&()>::None)
                     .await?;
@@ -293,10 +297,41 @@ impl Client {
 
     /// `POST /v1/admin/gc` — sweep expired documents across every loaded
     /// index in one shot. Admin-only.
-    pub async fn run_admin_gc(&self) -> Result<GCResponse, Error> {
+    pub async fn run_admin_gc(&self) -> Result<AdminGcResponse, Error> {
         self.request_json(Method::POST, "v1/admin/gc", Some(&json!({})))
             .await
     }
+}
+
+// Kept synchronous: the query serializer is not `Send`, so it must not live
+// across the page-fetch await.
+fn documents_path(
+    tenant: &str,
+    index_id: &str,
+    opts: &ListDocumentsOptions,
+    cursor: Option<&str>,
+) -> String {
+    let mut query = url::form_urlencoded::Serializer::new(String::new());
+    if let Some(prefix) = opts.prefix.as_deref().filter(|p| !p.is_empty()) {
+        query.append_pair("prefix", prefix);
+    }
+    if let Some(cursor) = cursor {
+        query.append_pair("cursor", cursor);
+    }
+    if let Some(limit) = opts.limit {
+        query.append_pair("limit", &limit.to_string());
+    }
+    let query = query.finish();
+    let mut path = format!(
+        "v1/tenants/{}/indexes/{}/documents",
+        path_segment(tenant),
+        path_segment(index_id)
+    );
+    if !query.is_empty() {
+        path.push('?');
+        path.push_str(&query);
+    }
+    path
 }
 
 /// Formats a [`Duration`] as a Go-style duration string the GraphANN

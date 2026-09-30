@@ -152,8 +152,14 @@ pub enum ErrorCode {
     ServiceUnavailable,
     /// Body too large.
     PayloadTooLarge,
+    /// Tenant storage quota exhausted (HTTP 507).
+    InsufficientStorage,
     /// Endpoint exists but the operation is not implemented.
     NotImplemented,
+    /// Upstream dependency failed. Emitted by the server, absent from the spec enum.
+    BadGateway,
+    /// Well-formed request the server cannot process. Emitted by the server, absent from the spec enum.
+    UnprocessableEntity,
     /// Unrecognised code (forward-compatible escape hatch).
     Other,
 }
@@ -180,7 +186,10 @@ impl ErrorCode {
             "index_building" => ErrorCode::IndexBuilding,
             "service_unavailable" => ErrorCode::ServiceUnavailable,
             "payload_too_large" => ErrorCode::PayloadTooLarge,
+            "insufficient_storage" => ErrorCode::InsufficientStorage,
             "not_implemented" => ErrorCode::NotImplemented,
+            "bad_gateway" => ErrorCode::BadGateway,
+            "unprocessable_entity" => ErrorCode::UnprocessableEntity,
             _ => ErrorCode::Other,
         }
     }

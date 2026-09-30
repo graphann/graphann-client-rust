@@ -92,6 +92,7 @@ async fn restore_backup_sends_dest_index() {
             "b_1",
             RestoreBackupRequest {
                 dest_index: "i_restored".into(),
+                name: None,
             },
         )
         .await

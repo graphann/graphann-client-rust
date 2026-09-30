@@ -10,12 +10,12 @@ service.
 
 ## Install
 
-Install the v0.9.1 GitHub release with a tagged Git dependency. This crate
+Install the v0.10.0 GitHub release with a tagged Git dependency. This crate
 is distributed through GitHub, not crates.io.
 
 ```toml
 [dependencies]
-graphann = { git = "https://github.com/graphann/graphann-client-rust", tag = "v0.9.1" }
+graphann = { git = "https://github.com/graphann/graphann-client-rust", tag = "v0.10.0" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
@@ -100,23 +100,56 @@ cargo run --example quickstart
 
 ```text
 Health        health, ready, version
-Tenants       list_tenants, create_tenant, get_tenant, delete_tenant
+Tenants       list_tenants, create_tenant, get_tenant, delete_tenant,
+              get_tenant_quota, update_tenant_quota
 Indexes       list_indexes, create_index, get_index, delete_index, update_index,
               clear_index, compact_index, compact_all_indexes, flush_index,
               rebuild_graph, get_live_stats, get_index_status
 Documents     add_documents, import_documents, get_pending_status, process_pending,
               clear_pending, get_document, delete_document, bulk_delete_documents,
               bulk_delete_by_external_ids, get_chunk, delete_chunks,
-              list_documents (Stream), cleanup_orphans
+              list_documents / list_documents_with_prefix /
+              list_documents_with_options (Stream), cleanup_orphans
 Search        search (text via `query`, vector via `vector`), search_batch, multi_search
 Jobs          switch_embedding_model, get_job, list_jobs, list_tenant_jobs
 Cluster       get_cluster_nodes, get_cluster_shards, get_cluster_health
 LLM Settings  get_llm_settings, update_llm_settings, delete_llm_settings
 API Keys      create_api_key, list_api_keys, revoke_api_key
-Backups       list_backups, create_backup, delete_backup, restore_backup
+Backups       list_backups, create_backup, delete_backup, restore_backup,
+              list_all_backups (admin, keyset cursor), get_backup_status (admin)
 License       license_status, license_audit
-Admin         embed_space_admin, cleanup_orphans, run_admin_gc
+Admin         embed_space_admin, get_api_key_status, cleanup_orphans, run_admin_gc
 ```
+
+Admin routes (`get_api_key_status`, `list_all_backups`, `get_backup_status`,
+`update_tenant_quota`) need the node admin token. `list_all_backups` and
+`get_backup_status` exist only when the server runs with `--backup-dir`.
+`list_all_backups` pages by keyset: pass the previous page's `next_cursor`
+in `ListAllBackupsOptions::cursor` until it comes back empty.
+
+```rust,no_run
+use graphann::{Client, ListAllBackupsOptions};
+
+# async fn run(client: Client) -> Result<(), graphann::Error> {
+let mut opts = ListAllBackupsOptions { limit: Some(100), ..Default::default() };
+loop {
+    let page = client.list_all_backups(opts.clone()).await?;
+    for row in &page.backups {
+        println!("{} {} {} bytes", row.id, row.index_name, row.total_size);
+    }
+    if page.next_cursor.is_empty() {
+        break;
+    }
+    opts.cursor = Some(page.next_cursor);
+}
+# Ok(())
+# }
+```
+
+`SearchRequest` accepts `group_by: Some(SearchRequestGroupBy::Document)` with
+`max_per_doc` (at least 1) to cap chunks per source document.
+`CreateIndexRequest` accepts `chunk_size` and `chunk_overlap` (supply both),
+and `CreateApiKeyRequest` accepts an optional `role`.
 
 `list_documents` returns a `futures::Stream<Item = Result<Page<T>, Error>>`
 so you can iterate cursors with the standard streams toolkit:

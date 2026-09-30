@@ -10,7 +10,7 @@ use reqwest::Method;
 
 use crate::client::{path_segment, Client};
 use crate::error::Error;
-use crate::types::LlmSettings;
+use crate::types::{LlmSettings, LlmSettingsPatch};
 
 impl Client {
     /// `GET /v1/orgs/{orgID}/llm-settings`. The `api_key` field is
@@ -30,7 +30,7 @@ impl Client {
     pub async fn update_llm_settings(
         &self,
         org_id: &str,
-        settings: LlmSettings,
+        settings: LlmSettingsPatch,
     ) -> Result<LlmSettings, Error> {
         let path = format!("v1/orgs/{}/llm-settings", path_segment(org_id));
         self.request_json(Method::PATCH, &path, Some(&settings))

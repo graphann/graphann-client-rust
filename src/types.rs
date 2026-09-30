@@ -6,7 +6,7 @@
 //!
 //! 1. re-exports the generated types as the crate's public surface, and
 //! 2. keeps the small number of SDK-only types that have no server-side
-//!    counterpart (see [`VersionInfo`], [`ListJobsFilter`], [`JsonValue`]).
+//!    counterpart (see [`VersionInfo`], [`ListJobsFilter`], [`ListAllBackupsOptions`], [`ListDocumentsOptions`], [`JsonValue`]).
 //!
 //! Do not add wire types here. Add them to `api/openapi/spec.yaml` and run
 //! `cargo run -p graphann-codegen`.
@@ -28,21 +28,23 @@ use serde::{Deserialize, Serialize};
 // the hand-written error types re-exported from `crate::error`.
 // ---------------------------------------------------------------------
 pub use crate::generated::{
-    AddDocumentsRequest, AddDocumentsResponse, AdminCleanupResponse, AdminGcResponse,
-    ApiKeyListItem, BackupChunkInfo, BackupManifest, BackupMeta, BackupSummary, BatchSearchRequest,
-    BatchSearchResponse, BatchSearchResult, BulkDeleteByExternalIDsRequest,
-    BulkDeleteByExternalIDsResponse, BulkDeleteDocumentsRequest, BulkDeleteDocumentsResponse,
-    ChunkResponse, ClearPendingResponse, ClearPendingResponseStatus, ClearResponse,
-    ClearResponseStatus, ClusterHealthResponse, ClusterHealthResponseStatus, ClusterNodeView,
-    ClusterNodeViewState, ClusterShardView, CompactAllResponse, CompactAllSkipped, CompactResponse,
-    CompactResponseStatus, Compression, CreateApiKeyRequest, CreateApiKeyResponse,
-    CreateBackupResponse, CreateIndexRequest, CreateTenantRequest, DeleteBackupResponse,
-    DeleteBackupResponseStatus, DeleteChunksRequest, DeleteChunksResponse, DeleteDocumentResponse,
-    DeleteTenantResponse, Document, EmbedSpaceAdminResponse, EmbedSpaceAdminResponsePolicy,
-    EmbedSpaceIndexRow, EmbedSpaceIndexRowState, FlushIndexResponse, GcResponse, GetDocumentChunk,
-    GetDocumentResponse, HealthResponse, HealthResponseStatus, ImportDocumentsRequest,
-    ImportDocumentsResponse, ImportDocumentsResponseStatus, IndexInfo, IndexInfoStatus,
-    IndexStatusResponse, IndexStatusResponseEmbedSpacePolicy, IndexStatusResponseEmbedSpaceState,
+    AddDocumentsRequest, AddDocumentsResponse, AdminBackupList, AdminBackupRow,
+    AdminCleanupResponse, AdminGcResponse, ApiKeyListItem, ApiKeyStatusResponse,
+    ApiKeyStatusTenantRow, BackupChunkInfo, BackupManifest, BackupMeta, BackupScheduleStatus,
+    BackupSummary, BatchSearchRequest, BatchSearchResponse, BatchSearchResult,
+    BulkDeleteByExternalIDsRequest, BulkDeleteByExternalIDsResponse, BulkDeleteDocumentsRequest,
+    BulkDeleteDocumentsResponse, ChunkResponse, ClearPendingResponse, ClearPendingResponseStatus,
+    ClearResponse, ClearResponseStatus, ClusterHealthResponse, ClusterHealthResponseStatus,
+    ClusterNodeView, ClusterNodeViewState, ClusterShardView, CompactAllResponse, CompactAllSkipped,
+    CompactResponse, CompactResponseStatus, Compression, CreateApiKeyRequest,
+    CreateApiKeyRequestRole, CreateApiKeyResponse, CreateBackupResponse, CreateIndexRequest,
+    CreateTenantRequest, DeleteBackupResponse, DeleteBackupResponseStatus, DeleteChunksRequest,
+    DeleteChunksResponse, DeleteDocumentResponse, DeleteTenantResponse, Document,
+    EmbedSpaceAdminResponse, EmbedSpaceAdminResponsePolicy, EmbedSpaceIndexRow,
+    EmbedSpaceIndexRowState, FlushIndexResponse, GcResponse, GetDocumentChunk, GetDocumentResponse,
+    HealthResponse, HealthResponseStatus, ImportDocumentsRequest, ImportDocumentsResponse,
+    ImportDocumentsResponseStatus, IndexInfo, IndexInfoStatus, IndexStatusResponse,
+    IndexStatusResponseEmbedSpacePolicy, IndexStatusResponseEmbedSpaceState,
     IndexStatusResponseStatus, Job, JobKind, JobListResponse, JobProgress, JobStatus,
     LicenseAuditEvent, LicenseEntitlements, LicenseStatus, LicenseStatusState, ListApiKeysResponse,
     ListBackupsResponse, ListClusterNodesResponse, ListClusterShardsResponse, ListDocumentEntry,
@@ -51,14 +53,14 @@ pub use crate::generated::{
     MultiSearchRequest, MultiSearchResponse, MultiSearchResult, OrgIndexListResponse,
     PendingStatusResponse, ProcessPendingResponse, ReadyResponse, ReadyResponseStatus,
     RebuildGraphResponse, RestoreBackupRequest, RestoreBackupResponse, RestoreBackupResponseStatus,
-    SearchFilter, SearchRequest, SearchResponse, SearchResult, SearchResultMetadata,
-    SharedIndexListResponse, SwitchEmbeddingModelRequest,
+    SearchFilter, SearchRequest, SearchRequestGroupBy, SearchResponse, SearchResult,
+    SearchResultMetadata, SharedIndexListResponse, SwitchEmbeddingModelRequest,
     SwitchEmbeddingModelRequestEmbeddingBackend, SwitchEmbeddingModelRequestModel,
     SwitchEmbeddingModelResponse, SwitchEmbeddingModelResponseStatus, SyncDocumentInput,
     SyncDocumentsRequest, SyncDocumentsResponse, SyncDocumentsResponseIndexType,
-    TenantDetailResponse, TenantListEntry, TenantResponse, UpdateIndexRequest,
-    UpdateIndexRequestCompression, UpdateIndexRequestEmbeddingBackend, UpsertResourceRequest,
-    UpsertResourceResponse, UpsertResourceResponseOperation,
+    TenantDetailResponse, TenantListEntry, TenantQuotaResponse, TenantResponse, UpdateIndexRequest,
+    UpdateIndexRequestCompression, UpdateIndexRequestEmbeddingBackend, UpdateTenantQuotaRequest,
+    UpsertResourceRequest, UpsertResourceResponse, UpsertResourceResponseOperation,
 };
 
 // ---------------------------------------------------------------------
@@ -145,6 +147,32 @@ pub struct VersionInfo {
     /// Server-reported version string when discoverable.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub server_version: Option<String>,
+}
+
+/// Query options for [`crate::Client::list_documents_with_options`].
+///
+/// The page cursor is managed by the returned stream.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ListDocumentsOptions {
+    /// External-id prefix to match; empty or absent matches every document.
+    pub prefix: Option<String>,
+    /// Page size. The server defaults it to 100 and caps it at 1000.
+    pub limit: Option<u32>,
+}
+
+/// Query options for [`crate::Client::list_all_backups`].
+///
+/// Serialised into the query string, not a request body.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ListAllBackupsOptions {
+    /// Restrict the listing to one tenant.
+    pub tenant_id: Option<String>,
+    /// Restrict the listing to one source index.
+    pub index_id: Option<String>,
+    /// Page size, 1 to 1000. The server defaults it when absent.
+    pub limit: Option<u32>,
+    /// `next_cursor` from the previous page; omit for the first page.
+    pub cursor: Option<String>,
 }
 
 /// Filter for listing jobs.

@@ -125,6 +125,13 @@ impl ::std::convert::From<&AddDocumentsRequest> for AddDocumentsRequest {
 ///    },
 ///    "index_id": {
 ///      "type": "string"
+///    },
+///    "warnings": {
+///      "description": "Advisory only -- the request still succeeds and every document is\nstill ingested. Currently populated only on the precomputed-vector\npath (every document carries `vector`) for a document whose text\nexceeds the embedder's estimated token budget. The client already\ncomputed the vector for that exact text, so the document is never\nrejected -- but any FUTURE re-embed of the stored text (a\ntext-ingested index's rerank re-embed, or a model switch/reembed)\nwill silently truncate it at the model's token limit. Chunk\ndocuments before embedding them to avoid this.\n",
+///      "type": "array",
+///      "items": {
+///        "type": "string"
+///      }
 ///    }
 ///  }
 ///}
@@ -150,6 +157,17 @@ pub struct AddDocumentsResponse {
     pub external_ids: ::std::vec::Vec<::std::string::String>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub index_id: ::std::option::Option<::std::string::String>,
+    /// Advisory only -- the request still succeeds and every document is
+    /// still ingested. Currently populated only on the precomputed-vector
+    /// path (every document carries `vector`) for a document whose text
+    /// exceeds the embedder's estimated token budget. The client already
+    /// computed the vector for that exact text, so the document is never
+    /// rejected -- but any FUTURE re-embed of the stored text (a
+    /// text-ingested index's rerank re-embed, or a model switch/reembed)
+    /// will silently truncate it at the model's token limit. Chunk
+    /// documents before embedding them to avoid this.
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub warnings: ::std::vec::Vec<::std::string::String>,
 }
 impl ::std::convert::From<&AddDocumentsResponse> for AddDocumentsResponse {
     fn from(value: &AddDocumentsResponse) -> Self {
@@ -163,7 +181,124 @@ impl ::std::default::Default for AddDocumentsResponse {
             chunk_ids: Default::default(),
             external_ids: Default::default(),
             index_id: Default::default(),
+            warnings: Default::default(),
         }
+    }
+}
+///Body of `GET /v1/admin/backups`.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "Body of `GET /v1/admin/backups`.",
+///  "type": "object",
+///  "required": [
+///    "backups",
+///    "next_cursor",
+///    "total"
+///  ],
+///  "properties": {
+///    "backups": {
+///      "type": "array",
+///      "items": {
+///        "$ref": "#/definitions/AdminBackupRow"
+///      }
+///    },
+///    "next_cursor": {
+///      "description": "Opaque cursor for the next page. Empty on the last page.",
+///      "type": "string"
+///    },
+///    "total": {
+///      "description": "Count of backups matching the filters, before paging.",
+///      "type": "integer"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct AdminBackupList {
+    pub backups: ::std::vec::Vec<AdminBackupRow>,
+    ///Opaque cursor for the next page. Empty on the last page.
+    pub next_cursor: ::std::string::String,
+    ///Count of backups matching the filters, before paging.
+    pub total: i64,
+}
+impl ::std::convert::From<&AdminBackupList> for AdminBackupList {
+    fn from(value: &AdminBackupList) -> Self {
+        value.clone()
+    }
+}
+///One backup row in GET /v1/admin/backups.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "One backup row in GET /v1/admin/backups.",
+///  "type": "object",
+///  "required": [
+///    "created_at",
+///    "id",
+///    "index_id",
+///    "index_name",
+///    "num_chunks",
+///    "tenant_id",
+///    "tenant_name",
+///    "total_size"
+///  ],
+///  "properties": {
+///    "created_at": {
+///      "type": "string",
+///      "format": "date-time"
+///    },
+///    "id": {
+///      "description": "Opaque backup id, also the storage key prefix.",
+///      "type": "string"
+///    },
+///    "index_id": {
+///      "type": "string"
+///    },
+///    "index_name": {
+///      "description": "Empty when the owning index no longer exists.",
+///      "type": "string"
+///    },
+///    "num_chunks": {
+///      "type": "integer"
+///    },
+///    "tenant_id": {
+///      "type": "string"
+///    },
+///    "tenant_name": {
+///      "description": "Empty when the owning tenant no longer exists.",
+///      "type": "string"
+///    },
+///    "total_size": {
+///      "type": "integer",
+///      "format": "int64"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct AdminBackupRow {
+    pub created_at: ::chrono::DateTime<::chrono::offset::Utc>,
+    ///Opaque backup id, also the storage key prefix.
+    pub id: ::std::string::String,
+    pub index_id: ::std::string::String,
+    ///Empty when the owning index no longer exists.
+    pub index_name: ::std::string::String,
+    pub num_chunks: i64,
+    pub tenant_id: ::std::string::String,
+    ///Empty when the owning tenant no longer exists.
+    pub tenant_name: ::std::string::String,
+    pub total_size: i64,
+}
+impl ::std::convert::From<&AdminBackupRow> for AdminBackupRow {
+    fn from(value: &AdminBackupRow) -> Self {
+        value.clone()
     }
 }
 /// Body of `POST /v1/admin/cleanup-orphans`. `min_age` and `dry_run` echo
@@ -284,6 +419,7 @@ impl ::std::convert::From<&AdminGcResponse> for AdminGcResponse {
 ///        "index_building",
 ///        "service_unavailable",
 ///        "payload_too_large",
+///        "insufficient_storage",
 ///        "not_implemented"
 ///      ]
 ///    },
@@ -335,6 +471,7 @@ impl ::std::convert::From<&ApiError> for ApiError {
 ///    "index_building",
 ///    "service_unavailable",
 ///    "payload_too_large",
+///    "insufficient_storage",
 ///    "not_implemented"
 ///  ]
 ///}
@@ -379,6 +516,8 @@ pub enum ApiErrorCode {
     ServiceUnavailable,
     #[serde(rename = "payload_too_large")]
     PayloadTooLarge,
+    #[serde(rename = "insufficient_storage")]
+    InsufficientStorage,
     #[serde(rename = "not_implemented")]
     NotImplemented,
 }
@@ -403,6 +542,7 @@ impl ::std::fmt::Display for ApiErrorCode {
             Self::IndexBuilding => f.write_str("index_building"),
             Self::ServiceUnavailable => f.write_str("service_unavailable"),
             Self::PayloadTooLarge => f.write_str("payload_too_large"),
+            Self::InsufficientStorage => f.write_str("insufficient_storage"),
             Self::NotImplemented => f.write_str("not_implemented"),
         }
     }
@@ -424,6 +564,7 @@ impl ::std::str::FromStr for ApiErrorCode {
             "index_building" => Ok(Self::IndexBuilding),
             "service_unavailable" => Ok(Self::ServiceUnavailable),
             "payload_too_large" => Ok(Self::PayloadTooLarge),
+            "insufficient_storage" => Ok(Self::InsufficientStorage),
             "not_implemented" => Ok(Self::NotImplemented),
             _ => Err("invalid value".into()),
         }
@@ -500,6 +641,129 @@ pub struct ApiKeyListItem {
 impl ::std::convert::From<&ApiKeyListItem> for ApiKeyListItem {
     fn from(value: &ApiKeyListItem) -> Self {
         value.clone()
+    }
+}
+///`ApiKeyStatusResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "admin_token_configured": {
+///      "description": "Whether the node admin token (--admin-token) is set. Never the token itself.",
+///      "type": "boolean"
+///    },
+///    "metrics_public": {
+///      "type": "boolean"
+///    },
+///    "strict_auth": {
+///      "type": "boolean"
+///    },
+///    "tenant_key_enforcement": {
+///      "description": "False only when GRAPHANN_TENANT_KEY_ENFORCEMENT=off.",
+///      "type": "boolean"
+///    },
+///    "tenants": {
+///      "description": "Scoped to the caller: every tenant for a node admin, only the\ncaller's own tenant for a tenant-authenticated caller, or\nevery tenant except keyed ones for an anonymous caller.\n",
+///      "type": "array",
+///      "items": {
+///        "$ref": "#/definitions/APIKeyStatusTenantRow"
+///      }
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct ApiKeyStatusResponse {
+    ///Whether the node admin token (--admin-token) is set. Never the token itself.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub admin_token_configured: ::std::option::Option<bool>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub metrics_public: ::std::option::Option<bool>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub strict_auth: ::std::option::Option<bool>,
+    ///False only when GRAPHANN_TENANT_KEY_ENFORCEMENT=off.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub tenant_key_enforcement: ::std::option::Option<bool>,
+    /// Scoped to the caller: every tenant for a node admin, only the
+    /// caller's own tenant for a tenant-authenticated caller, or
+    /// every tenant except keyed ones for an anonymous caller.
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub tenants: ::std::vec::Vec<ApiKeyStatusTenantRow>,
+}
+impl ::std::convert::From<&ApiKeyStatusResponse> for ApiKeyStatusResponse {
+    fn from(value: &ApiKeyStatusResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for ApiKeyStatusResponse {
+    fn default() -> Self {
+        Self {
+            admin_token_configured: Default::default(),
+            metrics_public: Default::default(),
+            strict_auth: Default::default(),
+            tenant_key_enforcement: Default::default(),
+            tenants: Default::default(),
+        }
+    }
+}
+///`ApiKeyStatusTenantRow`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "active_keys": {
+///      "description": "Number of active (non-revoked) API keys this tenant holds.",
+///      "type": "integer"
+///    },
+///    "locked": {
+///      "description": "Whether the tenant may be addressed only with one of its own\nkeys (the per-tenant key rule): active_keys > 0 AND the rule's\nkill switch (GRAPHANN_TENANT_KEY_ENFORCEMENT=off) is not set.\n",
+///      "type": "boolean"
+///    },
+///    "tenant_id": {
+///      "type": "string"
+///    },
+///    "tenant_name": {
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct ApiKeyStatusTenantRow {
+    ///Number of active (non-revoked) API keys this tenant holds.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub active_keys: ::std::option::Option<i64>,
+    /// Whether the tenant may be addressed only with one of its own
+    /// keys (the per-tenant key rule): active_keys > 0 AND the rule's
+    /// kill switch (GRAPHANN_TENANT_KEY_ENFORCEMENT=off) is not set.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub locked: ::std::option::Option<bool>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub tenant_id: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub tenant_name: ::std::option::Option<::std::string::String>,
+}
+impl ::std::convert::From<&ApiKeyStatusTenantRow> for ApiKeyStatusTenantRow {
+    fn from(value: &ApiKeyStatusTenantRow) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for ApiKeyStatusTenantRow {
+    fn default() -> Self {
+        Self {
+            active_keys: Default::default(),
+            locked: Default::default(),
+            tenant_id: Default::default(),
+            tenant_name: Default::default(),
+        }
     }
 }
 ///`BackupChunkInfo`
@@ -687,6 +951,115 @@ impl ::std::default::Default for BackupMeta {
             labels: Default::default(),
             tenant_id: Default::default(),
         }
+    }
+}
+/// Body of `GET /v1/admin/backups/status`. Mirrors
+/// internal/backup.ScheduleStatus. `enabled`, `keep`, `runs_ok` and
+/// `runs_failed` are always present in the response -- none of the
+/// four carries `omitempty` on the Go struct, so they come back
+/// zero-valued (`enabled: false`, `keep: 0`, `runs_ok: 0`,
+/// `runs_failed: 0`) rather than omitted when no --backup-cron
+/// schedule is configured. Every other field (`schedule`,
+/// `interval_seconds`, `next_run`, `last_run`, `last_success`,
+/// `last_run_ok`) is `omitempty` on the Go side and is absent until
+/// the scheduler has actually populated it.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "Body of `GET /v1/admin/backups/status`. Mirrors\ninternal/backup.ScheduleStatus. `enabled`, `keep`, `runs_ok` and\n`runs_failed` are always present in the response -- none of the\nfour carries `omitempty` on the Go struct, so they come back\nzero-valued (`enabled: false`, `keep: 0`, `runs_ok: 0`,\n`runs_failed: 0`) rather than omitted when no --backup-cron\nschedule is configured. Every other field (`schedule`,\n`interval_seconds`, `next_run`, `last_run`, `last_success`,\n`last_run_ok`) is `omitempty` on the Go side and is absent until\nthe scheduler has actually populated it.\n",
+///  "type": "object",
+///  "required": [
+///    "enabled",
+///    "keep",
+///    "runs_failed",
+///    "runs_ok"
+///  ],
+///  "properties": {
+///    "enabled": {
+///      "description": "True once a scheduler is running (--backup-dir and --backup-cron both set).",
+///      "type": "boolean"
+///    },
+///    "interval_seconds": {
+///      "description": "Cadence derived from the cron spec, in seconds.",
+///      "type": "integer",
+///      "format": "int64"
+///    },
+///    "keep": {
+///      "description": "Number of backups retained per index after each run.",
+///      "type": "integer"
+///    },
+///    "last_run": {
+///      "description": "Timestamp of the most recent run, successful or not.",
+///      "type": "string",
+///      "format": "date-time"
+///    },
+///    "last_run_ok": {
+///      "description": "Whether the most recent run succeeded.",
+///      "type": "boolean"
+///    },
+///    "last_success": {
+///      "description": "Timestamp of the most recent successful run.",
+///      "type": "string",
+///      "format": "date-time"
+///    },
+///    "next_run": {
+///      "description": "Timestamp of the next scheduled run.",
+///      "type": "string",
+///      "format": "date-time"
+///    },
+///    "runs_failed": {
+///      "description": "Total failed runs since the process started.",
+///      "type": "integer",
+///      "format": "int64"
+///    },
+///    "runs_ok": {
+///      "description": "Total successful runs since the process started.",
+///      "type": "integer",
+///      "format": "int64"
+///    },
+///    "schedule": {
+///      "description": "The cron spec the scheduler was started with.",
+///      "type": "string",
+///      "example": "0 2 * * *"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct BackupScheduleStatus {
+    ///True once a scheduler is running (--backup-dir and --backup-cron both set).
+    pub enabled: bool,
+    ///Cadence derived from the cron spec, in seconds.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub interval_seconds: ::std::option::Option<i64>,
+    ///Number of backups retained per index after each run.
+    pub keep: i64,
+    ///Timestamp of the most recent run, successful or not.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub last_run: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+    ///Whether the most recent run succeeded.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub last_run_ok: ::std::option::Option<bool>,
+    ///Timestamp of the most recent successful run.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub last_success: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+    ///Timestamp of the next scheduled run.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub next_run: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+    ///Total failed runs since the process started.
+    pub runs_failed: i64,
+    ///Total successful runs since the process started.
+    pub runs_ok: i64,
+    ///The cron spec the scheduler was started with.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub schedule: ::std::option::Option<::std::string::String>,
+}
+impl ::std::convert::From<&BackupScheduleStatus> for BackupScheduleStatus {
+    fn from(value: &BackupScheduleStatus) -> Self {
+        value.clone()
     }
 }
 /// Condensed view returned by list-backups. NOTE: this struct has
@@ -2096,8 +2469,17 @@ impl ::std::convert::TryFrom<::std::string::String> for Compression {
 ///      "description": "Human-readable label stored alongside the key.",
 ///      "type": "string"
 ///    },
+///    "role": {
+///      "description": "Role the key carries. Required when `user_id` does not name an\nexisting user. When it names one, the role must equal that\nuser's role. Mint an `admin` key first: once a tenant has a key,\nonly an admin key of that tenant can create or revoke keys.\n",
+///      "type": "string",
+///      "enum": [
+///        "admin",
+///        "editor",
+///        "viewer"
+///      ]
+///    },
 ///    "user_id": {
-///      "description": "Owning user ID. Must already exist inside the tenant.",
+///      "description": "Owning user ID (`u_` prefix). Without `role`, it must name an\nexisting user inside the tenant. With `role`, it may name a new\nprincipal: the key record stores the role.\n",
 ///      "type": "string"
 ///    }
 ///  }
@@ -2108,12 +2490,106 @@ impl ::std::convert::TryFrom<::std::string::String> for Compression {
 pub struct CreateApiKeyRequest {
     ///Human-readable label stored alongside the key.
     pub name: ::std::string::String,
-    ///Owning user ID. Must already exist inside the tenant.
+    /// Role the key carries. Required when `user_id` does not name an
+    /// existing user. When it names one, the role must equal that
+    /// user's role. Mint an `admin` key first: once a tenant has a key,
+    /// only an admin key of that tenant can create or revoke keys.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub role: ::std::option::Option<CreateApiKeyRequestRole>,
+    /// Owning user ID (`u_` prefix). Without `role`, it must name an
+    /// existing user inside the tenant. With `role`, it may name a new
+    /// principal: the key record stores the role.
     pub user_id: ::std::string::String,
 }
 impl ::std::convert::From<&CreateApiKeyRequest> for CreateApiKeyRequest {
     fn from(value: &CreateApiKeyRequest) -> Self {
         value.clone()
+    }
+}
+/// Role the key carries. Required when `user_id` does not name an
+/// existing user. When it names one, the role must equal that
+/// user's role. Mint an `admin` key first: once a tenant has a key,
+/// only an admin key of that tenant can create or revoke keys.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "Role the key carries. Required when `user_id` does not name an\nexisting user. When it names one, the role must equal that\nuser's role. Mint an `admin` key first: once a tenant has a key,\nonly an admin key of that tenant can create or revoke keys.\n",
+///  "type": "string",
+///  "enum": [
+///    "admin",
+///    "editor",
+///    "viewer"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum CreateApiKeyRequestRole {
+    #[serde(rename = "admin")]
+    Admin,
+    #[serde(rename = "editor")]
+    Editor,
+    #[serde(rename = "viewer")]
+    Viewer,
+}
+impl ::std::convert::From<&Self> for CreateApiKeyRequestRole {
+    fn from(value: &CreateApiKeyRequestRole) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for CreateApiKeyRequestRole {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Admin => f.write_str("admin"),
+            Self::Editor => f.write_str("editor"),
+            Self::Viewer => f.write_str("viewer"),
+        }
+    }
+}
+impl ::std::str::FromStr for CreateApiKeyRequestRole {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "admin" => Ok(Self::Admin),
+            "editor" => Ok(Self::Editor),
+            "viewer" => Ok(Self::Viewer),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for CreateApiKeyRequestRole {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for CreateApiKeyRequestRole {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for CreateApiKeyRequestRole {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
     }
 }
 ///`CreateApiKeyResponse`
@@ -2223,6 +2699,14 @@ impl ::std::default::Default for CreateBackupResponse {
 ///      "description": "If true, skip the exact rerank step during PQ-mode search\n(TwoLevelSearcher.RerankRatio = 0). Recall drops ~1-2%;\nlatency drops 10-50x on the rerank-bound path. No-op for\nnon-PQ compression modes (`recompute`, `none`, `scalar`,\n`binary`) — those have no rerank step to skip. Defaults to\nfalse. See `docs/COMPRESSION.md` § \"Approximate-only mode\".\n",
 ///      "type": "boolean"
 ///    },
+///    "chunk_overlap": {
+///      "description": "Optional per-index override of the server-wide chunker overlap\ndefault (50 bytes). Must be `>= 0` and strictly less than\n`chunk_size`.\n\nValidated here only against `chunk_size`, not against the\nembedding model's token-limited EFFECTIVE chunk size (see\n`chunk_size` above). The chunker separately caps the overlap it\nactually uses to at most a quarter of the effective chunk size,\nso an overlap that looks valid against a large `chunk_size` can\nstill be reduced once the model's token budget shrinks the\neffective size.\n",
+///      "type": "integer"
+///    },
+///    "chunk_size": {
+///      "description": "Optional per-index override of the server-wide chunker default\n(512 bytes). Bounded to [64, 8192]; must be supplied together\nwith `chunk_overlap` (both omitted/zero means \"use the server\ndefault\"). Applied the next time this index's LiveIndex is\nopened; does not retroactively rechunk data ingested before the\noverride was set, and survives restarts and compaction.\n\nThe EFFECTIVE chunk size actually used may be smaller than this\nvalue: it is also capped by the configured embedding model's\ntoken limit (e.g. local_onnx's bundled models cap it around 512\nbytes), so no chunk is ever built that the model would silently\ntruncate. This bound is independent of the [64, 8192] range\nchecked here — it depends on which embedding model the index\nuses — so a chunk_size accepted by this validation can still be\nclamped down at chunking time.\n",
+///      "type": "integer"
+///    },
 ///    "compression": {
 ///      "description": "Compression mode for the new index. Optional; when omitted the\nserver's `--default-compression` value is used. Once set,\ncontrols the on-disk format produced by every subsequent\ncompaction. To change mode after creation use the offline\n`graphann recompact` CLI tool.\n",
 ///      "$ref": "#/definitions/Compression"
@@ -2253,6 +2737,36 @@ pub struct CreateIndexRequest {
     /// false. See `docs/COMPRESSION.md` § "Approximate-only mode".
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub approximate: ::std::option::Option<bool>,
+    /// Optional per-index override of the server-wide chunker overlap
+    /// default (50 bytes). Must be `>= 0` and strictly less than
+    /// `chunk_size`.
+    ///
+    /// Validated here only against `chunk_size`, not against the
+    /// embedding model's token-limited EFFECTIVE chunk size (see
+    /// `chunk_size` above). The chunker separately caps the overlap it
+    /// actually uses to at most a quarter of the effective chunk size,
+    /// so an overlap that looks valid against a large `chunk_size` can
+    /// still be reduced once the model's token budget shrinks the
+    /// effective size.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub chunk_overlap: ::std::option::Option<i64>,
+    /// Optional per-index override of the server-wide chunker default
+    /// (512 bytes). Bounded to [64, 8192]; must be supplied together
+    /// with `chunk_overlap` (both omitted/zero means "use the server
+    /// default"). Applied the next time this index's LiveIndex is
+    /// opened; does not retroactively rechunk data ingested before the
+    /// override was set, and survives restarts and compaction.
+    ///
+    /// The EFFECTIVE chunk size actually used may be smaller than this
+    /// value: it is also capped by the configured embedding model's
+    /// token limit (e.g. local_onnx's bundled models cap it around 512
+    /// bytes), so no chunk is ever built that the model would silently
+    /// truncate. This bound is independent of the [64, 8192] range
+    /// checked here — it depends on which embedding model the index
+    /// uses — so a chunk_size accepted by this validation can still be
+    /// clamped down at chunking time.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub chunk_size: ::std::option::Option<i64>,
     /// Compression mode for the new index. Optional; when omitted the
     /// server's `--default-compression` value is used. Once set,
     /// controls the on-disk format produced by every subsequent
@@ -2718,7 +3232,7 @@ impl ::std::default::Default for Document {
 ///  "type": "object",
 ///  "properties": {
 ///    "counts": {
-///      "description": "Count of indexes per state. Always has all six\nEmbedSpaceState keys present, even at zero, so callers can\ndistinguish \"no indexes in this state\" from \"this state\ndoesn't exist\". sum(counts.values()) == len(indexes).\n",
+///      "description": "Count of indexes per state. Always has all seven\nEmbedSpaceState keys present, even at zero, so callers can\ndistinguish \"no indexes in this state\" from \"this state\ndoesn't exist\". sum(counts.values()) == len(indexes).\n",
 ///      "type": "object",
 ///      "additionalProperties": {
 ///        "type": "integer"
@@ -2755,7 +3269,7 @@ impl ::std::default::Default for Document {
 /// </details>
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct EmbedSpaceAdminResponse {
-    /// Count of indexes per state. Always has all six
+    /// Count of indexes per state. Always has all seven
     /// EmbedSpaceState keys present, even at zero, so callers can
     /// distinguish "no indexes in this state" from "this state
     /// doesn't exist". sum(counts.values()) == len(indexes).
@@ -2910,7 +3424,12 @@ impl ::std::convert::TryFrom<::std::string::String> for EmbedSpaceAdminResponseP
 ///      "description": "Whether this index is currently resident in memory (vs. classified by peeking its on-disk header).",
 ///      "type": "boolean"
 ///    },
+///    "num_chunks": {
+///      "description": "This index's chunk count. 0 is exactly the condition that\nresolves state to \"empty\".\n",
+///      "type": "integer"
+///    },
 ///    "state": {
+///      "description": "empty means the index holds no vectors (num_chunks == 0), so\nthere is nothing to compare -- not a risk signal. It takes\nprecedence over every other state, including a stamped mismatch\nor an external state.\n",
 ///      "type": "string",
 ///      "enum": [
 ///        "unknown",
@@ -2918,7 +3437,8 @@ impl ::std::convert::TryFrom<::std::string::String> for EmbedSpaceAdminResponseP
 ///        "mismatch",
 ///        "external_unverified",
 ///        "external_agree",
-///        "external_diverged"
+///        "external_diverged",
+///        "empty"
 ///      ]
 ///    },
 ///    "tenant_id": {
@@ -2943,6 +3463,14 @@ pub struct EmbedSpaceIndexRow {
     ///Whether this index is currently resident in memory (vs. classified by peeking its on-disk header).
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub loaded: ::std::option::Option<bool>,
+    /// This index's chunk count. 0 is exactly the condition that
+    /// resolves state to "empty".
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub num_chunks: ::std::option::Option<i64>,
+    /// empty means the index holds no vectors (num_chunks == 0), so
+    /// there is nothing to compare -- not a risk signal. It takes
+    /// precedence over every other state, including a stamped mismatch
+    /// or an external state.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub state: ::std::option::Option<EmbedSpaceIndexRowState>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
@@ -2961,17 +3489,22 @@ impl ::std::default::Default for EmbedSpaceIndexRow {
             embed_fingerprint: Default::default(),
             index_id: Default::default(),
             loaded: Default::default(),
+            num_chunks: Default::default(),
             state: Default::default(),
             tenant_id: Default::default(),
         }
     }
 }
-///`EmbedSpaceIndexRowState`
+/// empty means the index holds no vectors (num_chunks == 0), so
+/// there is nothing to compare -- not a risk signal. It takes
+/// precedence over every other state, including a stamped mismatch
+/// or an external state.
 ///
 /// <details><summary>JSON schema</summary>
 ///
 /// ```json
 ///{
+///  "description": "empty means the index holds no vectors (num_chunks == 0), so\nthere is nothing to compare -- not a risk signal. It takes\nprecedence over every other state, including a stamped mismatch\nor an external state.\n",
 ///  "type": "string",
 ///  "enum": [
 ///    "unknown",
@@ -2979,7 +3512,8 @@ impl ::std::default::Default for EmbedSpaceIndexRow {
 ///    "mismatch",
 ///    "external_unverified",
 ///    "external_agree",
-///    "external_diverged"
+///    "external_diverged",
+///    "empty"
 ///  ]
 ///}
 /// ```
@@ -3009,6 +3543,8 @@ pub enum EmbedSpaceIndexRowState {
     ExternalAgree,
     #[serde(rename = "external_diverged")]
     ExternalDiverged,
+    #[serde(rename = "empty")]
+    Empty,
 }
 impl ::std::convert::From<&Self> for EmbedSpaceIndexRowState {
     fn from(value: &EmbedSpaceIndexRowState) -> Self {
@@ -3024,6 +3560,7 @@ impl ::std::fmt::Display for EmbedSpaceIndexRowState {
             Self::ExternalUnverified => f.write_str("external_unverified"),
             Self::ExternalAgree => f.write_str("external_agree"),
             Self::ExternalDiverged => f.write_str("external_diverged"),
+            Self::Empty => f.write_str("empty"),
         }
     }
 }
@@ -3037,6 +3574,7 @@ impl ::std::str::FromStr for EmbedSpaceIndexRowState {
             "external_unverified" => Ok(Self::ExternalUnverified),
             "external_agree" => Ok(Self::ExternalAgree),
             "external_diverged" => Ok(Self::ExternalDiverged),
+            "empty" => Ok(Self::Empty),
             _ => Err("invalid value".into()),
         }
     }
@@ -3601,6 +4139,14 @@ impl ::std::convert::TryFrom<::std::string::String> for ImportDocumentsResponseS
 ///      "description": "True when this index is in approximate-only mode: PQ-mode search\nskips the exact rerank step. See `CreateIndexRequest.approximate`\nfor the full contract. Always false for non-PQ indexes.\n",
 ///      "type": "boolean"
 ///    },
+///    "chunk_overlap": {
+///      "description": "Per-index chunker overlap override, if set via\n`CreateIndexRequest.chunk_overlap`. Absent/zero means the\nserver default (50 bytes) is used. See\n`CreateIndexRequest.chunk_overlap` for how this interacts with\nthe embedding model's token-capped effective chunk size.\n",
+///      "type": "integer"
+///    },
+///    "chunk_size": {
+///      "description": "Per-index chunker override, if set via\n`CreateIndexRequest.chunk_size`. Absent/zero means the server\ndefault (512 bytes) is used. This is the REQUESTED size; the\neffective size used at chunking time is also capped by the\nindex's embedding model's token limit (see\n`CreateIndexRequest.chunk_size`) and may be smaller.\n",
+///      "type": "integer"
+///    },
 ///    "compression": {
 ///      "description": "Currently configured compression mode. Reflects the value set at\ncreation time (or the server default when the request omitted it).\nEmpty string indicates a legacy index that predates this field; it\nwill adopt the server default at the next compaction.\n",
 ///      "$ref": "#/definitions/Compression"
@@ -3702,6 +4248,21 @@ pub struct IndexInfo {
     /// for the full contract. Always false for non-PQ indexes.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub approximate: ::std::option::Option<bool>,
+    /// Per-index chunker overlap override, if set via
+    /// `CreateIndexRequest.chunk_overlap`. Absent/zero means the
+    /// server default (50 bytes) is used. See
+    /// `CreateIndexRequest.chunk_overlap` for how this interacts with
+    /// the embedding model's token-capped effective chunk size.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub chunk_overlap: ::std::option::Option<i64>,
+    /// Per-index chunker override, if set via
+    /// `CreateIndexRequest.chunk_size`. Absent/zero means the server
+    /// default (512 bytes) is used. This is the REQUESTED size; the
+    /// effective size used at chunking time is also capped by the
+    /// index's embedding model's token limit (see
+    /// `CreateIndexRequest.chunk_size`) and may be smaller.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub chunk_size: ::std::option::Option<i64>,
     /// Currently configured compression mode. Reflects the value set at
     /// creation time (or the server default when the request omitted it).
     /// Empty string indicates a legacy index that predates this field; it
@@ -3783,6 +4344,8 @@ impl ::std::default::Default for IndexInfo {
     fn default() -> Self {
         Self {
             approximate: Default::default(),
+            chunk_overlap: Default::default(),
+            chunk_size: Default::default(),
             compression: Default::default(),
             created_at: Default::default(),
             created_by: Default::default(),
@@ -3935,7 +4498,7 @@ impl ::std::convert::TryFrom<::std::string::String> for IndexInfoStatus {
 ///      ]
 ///    },
 ///    "embed_space_state": {
-///      "description": "Embedding-space classification of this index.",
+///      "description": "Embedding-space classification of this index. empty means the\nindex holds no vectors (0 chunks), so there is nothing to\ncompare -- not a risk signal. It takes precedence over every\nother state.\n",
 ///      "type": "string",
 ///      "enum": [
 ///        "unknown",
@@ -3943,7 +4506,8 @@ impl ::std::convert::TryFrom<::std::string::String> for IndexInfoStatus {
 ///        "mismatch",
 ///        "external_unverified",
 ///        "external_agree",
-///        "external_diverged"
+///        "external_diverged",
+///        "empty"
 ///      ]
 ///    },
 ///    "error": {
@@ -3985,7 +4549,10 @@ pub struct IndexStatusResponse {
     /// after any per-index allow-list override.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub embed_space_policy: ::std::option::Option<IndexStatusResponseEmbedSpacePolicy>,
-    ///Embedding-space classification of this index.
+    /// Embedding-space classification of this index. empty means the
+    /// index holds no vectors (0 chunks), so there is nothing to
+    /// compare -- not a risk signal. It takes precedence over every
+    /// other state.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub embed_space_state: ::std::option::Option<IndexStatusResponseEmbedSpaceState>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
@@ -4102,13 +4669,16 @@ impl ::std::convert::TryFrom<::std::string::String> for IndexStatusResponseEmbed
         value.parse()
     }
 }
-///Embedding-space classification of this index.
+/// Embedding-space classification of this index. empty means the
+/// index holds no vectors (0 chunks), so there is nothing to
+/// compare -- not a risk signal. It takes precedence over every
+/// other state.
 ///
 /// <details><summary>JSON schema</summary>
 ///
 /// ```json
 ///{
-///  "description": "Embedding-space classification of this index.",
+///  "description": "Embedding-space classification of this index. empty means the\nindex holds no vectors (0 chunks), so there is nothing to\ncompare -- not a risk signal. It takes precedence over every\nother state.\n",
 ///  "type": "string",
 ///  "enum": [
 ///    "unknown",
@@ -4116,7 +4686,8 @@ impl ::std::convert::TryFrom<::std::string::String> for IndexStatusResponseEmbed
 ///    "mismatch",
 ///    "external_unverified",
 ///    "external_agree",
-///    "external_diverged"
+///    "external_diverged",
+///    "empty"
 ///  ]
 ///}
 /// ```
@@ -4146,6 +4717,8 @@ pub enum IndexStatusResponseEmbedSpaceState {
     ExternalAgree,
     #[serde(rename = "external_diverged")]
     ExternalDiverged,
+    #[serde(rename = "empty")]
+    Empty,
 }
 impl ::std::convert::From<&Self> for IndexStatusResponseEmbedSpaceState {
     fn from(value: &IndexStatusResponseEmbedSpaceState) -> Self {
@@ -4161,6 +4734,7 @@ impl ::std::fmt::Display for IndexStatusResponseEmbedSpaceState {
             Self::ExternalUnverified => f.write_str("external_unverified"),
             Self::ExternalAgree => f.write_str("external_agree"),
             Self::ExternalDiverged => f.write_str("external_diverged"),
+            Self::Empty => f.write_str("empty"),
         }
     }
 }
@@ -4174,6 +4748,7 @@ impl ::std::str::FromStr for IndexStatusResponseEmbedSpaceState {
             "external_unverified" => Ok(Self::ExternalUnverified),
             "external_agree" => Ok(Self::ExternalAgree),
             "external_diverged" => Ok(Self::ExternalDiverged),
+            "empty" => Ok(Self::Empty),
             _ => Err("invalid value".into()),
         }
     }
@@ -6336,7 +6911,11 @@ impl ::std::default::Default for RebuildGraphResponse {
 ///  ],
 ///  "properties": {
 ///    "dest_index": {
-///      "description": "Destination index within the path tenant. The destination directory must be empty -- restore refuses to overwrite existing data.",
+///      "description": "Must be a new, unused index id -- restore creates it and refuses to overwrite an existing index (index ids are global across tenants).",
+///      "type": "string"
+///    },
+///    "name": {
+///      "description": "Display name for the restored index. Defaults to \"<source name> (restored)\" when omitted.",
 ///      "type": "string"
 ///    }
 ///  }
@@ -6345,8 +6924,11 @@ impl ::std::default::Default for RebuildGraphResponse {
 /// </details>
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct RestoreBackupRequest {
-    ///Destination index within the path tenant. The destination directory must be empty -- restore refuses to overwrite existing data.
+    ///Must be a new, unused index id -- restore creates it and refuses to overwrite an existing index (index ids are global across tenants).
     pub dest_index: ::std::string::String,
+    ///Display name for the restored index. Defaults to "<source name> (restored)" when omitted.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub name: ::std::option::Option<::std::string::String>,
 }
 impl ::std::convert::From<&RestoreBackupRequest> for RestoreBackupRequest {
     fn from(value: &RestoreBackupRequest) -> Self {
@@ -6589,6 +7171,13 @@ impl ::std::default::Default for SearchFilter {
 ///    "filter": {
 ///      "$ref": "#/definitions/SearchFilter"
 ///    },
+///    "group_by": {
+///      "description": "Collapses results so no more than `max_per_doc` chunks from\nthe same source document appear in the response -- a\ndocument chunked into many pieces can otherwise flood top-k\nwith near-duplicate chunks and crowd out other relevant\ndocuments. Grouped by each result's own `id` (the document's\nclient-provided external ID, shared by every chunk of one\ndocument on every ingest path), not by the internal\n`document_id` in `metadata`. Only `\"document\"` is supported.\nUnset (the default) is dense-only, byte-identical to the\npre-`group_by` behavior. Requires `max_per_doc` to also be\nset. Not currently supported on a sharded index -- returns\n400.\n",
+///      "type": "string",
+///      "enum": [
+///        "document"
+///      ]
+///    },
 ///    "hybrid": {
 ///      "description": "Fuses the dense (semantic) results with a BM25 lexical\nranking via Reciprocal Rank Fusion (RRF), so rare-token /\nkeyword matches surface alongside semantic ones. Applies to\ntext `query` searches only -- ignored for vector-only\nrequests. Default false = dense-only. Safe to flip: falls\nback to dense-only results if the lexical index can't be\nbuilt.\n",
 ///      "default": false,
@@ -6598,6 +7187,11 @@ impl ::std::default::Default for SearchFilter {
 ///      "description": "Maximum number of results to return.",
 ///      "default": 10,
 ///      "type": "integer"
+///    },
+///    "max_per_doc": {
+///      "description": "Maximum chunks from the same document allowed in the\nresults. Required (>= 1) when `group_by` is set; an error if\n`group_by` is set and this is unset or less than 1. Ignored\n(no effect, no validation) when `group_by` is unset.\n",
+///      "type": "integer",
+///      "minimum": 1.0
 ///    },
 ///    "query": {
 ///      "description": "Text query for semantic search.",
@@ -6642,6 +7236,20 @@ pub struct SearchRequest {
     pub ef_search: ::std::option::Option<i64>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub filter: ::std::option::Option<SearchFilter>,
+    /// Collapses results so no more than `max_per_doc` chunks from
+    /// the same source document appear in the response -- a
+    /// document chunked into many pieces can otherwise flood top-k
+    /// with near-duplicate chunks and crowd out other relevant
+    /// documents. Grouped by each result's own `id` (the document's
+    /// client-provided external ID, shared by every chunk of one
+    /// document on every ingest path), not by the internal
+    /// `document_id` in `metadata`. Only `"document"` is supported.
+    /// Unset (the default) is dense-only, byte-identical to the
+    /// pre-`group_by` behavior. Requires `max_per_doc` to also be
+    /// set. Not currently supported on a sharded index -- returns
+    /// 400.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub group_by: ::std::option::Option<SearchRequestGroupBy>,
     /// Fuses the dense (semantic) results with a BM25 lexical
     /// ranking via Reciprocal Rank Fusion (RRF), so rare-token /
     /// keyword matches surface alongside semantic ones. Applies to
@@ -6654,6 +7262,12 @@ pub struct SearchRequest {
     ///Maximum number of results to return.
     #[serde(default = "defaults::default_u64::<i64, 10>")]
     pub k: i64,
+    /// Maximum chunks from the same document allowed in the
+    /// results. Required (>= 1) when `group_by` is set; an error if
+    /// `group_by` is set and this is unset or less than 1. Ignored
+    /// (no effect, no validation) when `group_by` is unset.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub max_per_doc: ::std::option::Option<::std::num::NonZeroU64>,
     ///Text query for semantic search.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub query: ::std::option::Option<::std::string::String>,
@@ -6695,14 +7309,100 @@ impl ::std::default::Default for SearchRequest {
             candidate_k: Default::default(),
             ef_search: Default::default(),
             filter: Default::default(),
+            group_by: Default::default(),
             hybrid: Default::default(),
             k: defaults::default_u64::<i64, 10>(),
+            max_per_doc: Default::default(),
             query: Default::default(),
             rerank: Default::default(),
             rerank_k: Default::default(),
             vector: Default::default(),
             vector_b64: Default::default(),
         }
+    }
+}
+/// Collapses results so no more than `max_per_doc` chunks from
+/// the same source document appear in the response -- a
+/// document chunked into many pieces can otherwise flood top-k
+/// with near-duplicate chunks and crowd out other relevant
+/// documents. Grouped by each result's own `id` (the document's
+/// client-provided external ID, shared by every chunk of one
+/// document on every ingest path), not by the internal
+/// `document_id` in `metadata`. Only `"document"` is supported.
+/// Unset (the default) is dense-only, byte-identical to the
+/// pre-`group_by` behavior. Requires `max_per_doc` to also be
+/// set. Not currently supported on a sharded index -- returns
+/// 400.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "Collapses results so no more than `max_per_doc` chunks from\nthe same source document appear in the response -- a\ndocument chunked into many pieces can otherwise flood top-k\nwith near-duplicate chunks and crowd out other relevant\ndocuments. Grouped by each result's own `id` (the document's\nclient-provided external ID, shared by every chunk of one\ndocument on every ingest path), not by the internal\n`document_id` in `metadata`. Only `\"document\"` is supported.\nUnset (the default) is dense-only, byte-identical to the\npre-`group_by` behavior. Requires `max_per_doc` to also be\nset. Not currently supported on a sharded index -- returns\n400.\n",
+///  "type": "string",
+///  "enum": [
+///    "document"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum SearchRequestGroupBy {
+    #[serde(rename = "document")]
+    Document,
+}
+impl ::std::convert::From<&Self> for SearchRequestGroupBy {
+    fn from(value: &SearchRequestGroupBy) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for SearchRequestGroupBy {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Document => f.write_str("document"),
+        }
+    }
+}
+impl ::std::str::FromStr for SearchRequestGroupBy {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "document" => Ok(Self::Document),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for SearchRequestGroupBy {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for SearchRequestGroupBy {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for SearchRequestGroupBy {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
     }
 }
 ///`SearchResponse`
@@ -6805,6 +7505,10 @@ impl ::std::default::Default for SearchResponse {
 ///      "description": "Chunk metadata merged with arbitrary user metadata.",
 ///      "type": "object",
 ///      "properties": {
+///        "chunk_count": {
+///          "description": "How many candidates for this result's document (grouped\nby `id`) appeared in the over-fetched pool the server\nexamined before applying `max_per_doc` -- not the\ndocument's true total chunk count in the index. Present\nonly when the request set `group_by`.\n",
+///          "type": "integer"
+///        },
 ///        "chunk_index": {
 ///          "description": "Chunk index within the document.",
 ///          "type": "integer"
@@ -6814,7 +7518,7 @@ impl ::std::default::Default for SearchResponse {
 ///          "type": "string"
 ///        },
 ///        "document_id": {
-///          "description": "Internal document ID.",
+///          "description": "Internal per-batch document counter. NOT a stable or\nglobally unique document identity -- it is 0 for every\nchunk ingested through the precomputed-vector path, and\ncan repeat across compactions. `group_by` does not use\nit; use the result's own `id` to identify a document.\n",
 ///          "type": "integer"
 ///        },
 ///        "file_path": {
@@ -6886,6 +7590,10 @@ impl ::std::default::Default for SearchResult {
 ///  "description": "Chunk metadata merged with arbitrary user metadata.",
 ///  "type": "object",
 ///  "properties": {
+///    "chunk_count": {
+///      "description": "How many candidates for this result's document (grouped\nby `id`) appeared in the over-fetched pool the server\nexamined before applying `max_per_doc` -- not the\ndocument's true total chunk count in the index. Present\nonly when the request set `group_by`.\n",
+///      "type": "integer"
+///    },
 ///    "chunk_index": {
 ///      "description": "Chunk index within the document.",
 ///      "type": "integer"
@@ -6895,7 +7603,7 @@ impl ::std::default::Default for SearchResult {
 ///      "type": "string"
 ///    },
 ///    "document_id": {
-///      "description": "Internal document ID.",
+///      "description": "Internal per-batch document counter. NOT a stable or\nglobally unique document identity -- it is 0 for every\nchunk ingested through the precomputed-vector path, and\ncan repeat across compactions. `group_by` does not use\nit; use the result's own `id` to identify a document.\n",
 ///      "type": "integer"
 ///    },
 ///    "file_path": {
@@ -6913,13 +7621,24 @@ impl ::std::default::Default for SearchResult {
 /// </details>
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct SearchResultMetadata {
+    /// How many candidates for this result's document (grouped
+    /// by `id`) appeared in the over-fetched pool the server
+    /// examined before applying `max_per_doc` -- not the
+    /// document's true total chunk count in the index. Present
+    /// only when the request set `group_by`.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub chunk_count: ::std::option::Option<i64>,
     ///Chunk index within the document.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub chunk_index: ::std::option::Option<i64>,
     ///Git commit SHA.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub commit_sha: ::std::option::Option<::std::string::String>,
-    ///Internal document ID.
+    /// Internal per-batch document counter. NOT a stable or
+    /// globally unique document identity -- it is 0 for every
+    /// chunk ingested through the precomputed-vector path, and
+    /// can repeat across compactions. `group_by` does not use
+    /// it; use the result's own `id` to identify a document.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub document_id: ::std::option::Option<i64>,
     ///File path within the repository.
@@ -7721,6 +8440,47 @@ impl ::std::default::Default for TenantListEntry {
         }
     }
 }
+///`TenantQuotaResponse`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "properties": {
+///    "max_storage_gb": {
+///      "description": "Storage quota in GB. 0 means no quota.",
+///      "type": "integer"
+///    },
+///    "used_storage_gb": {
+///      "description": "Current on-disk usage in GB, refreshed periodically.",
+///      "type": "number"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct TenantQuotaResponse {
+    ///Storage quota in GB. 0 means no quota.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub max_storage_gb: ::std::option::Option<i64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub used_storage_gb: ::std::option::Option<f64>,
+}
+impl ::std::convert::From<&TenantQuotaResponse> for TenantQuotaResponse {
+    fn from(value: &TenantQuotaResponse) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for TenantQuotaResponse {
+    fn default() -> Self {
+        Self {
+            max_storage_gb: Default::default(),
+            used_storage_gb: Default::default(),
+        }
+    }
+}
 ///`TenantResponse`
 ///
 /// <details><summary>JSON schema</summary>
@@ -8075,6 +8835,34 @@ impl ::std::convert::TryFrom<::std::string::String> for UpdateIndexRequestEmbedd
         value: ::std::string::String,
     ) -> ::std::result::Result<Self, self::error::ConversionError> {
         value.parse()
+    }
+}
+///`UpdateTenantQuotaRequest`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "required": [
+///    "max_storage_gb"
+///  ],
+///  "properties": {
+///    "max_storage_gb": {
+///      "type": "integer",
+///      "minimum": 0.0
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct UpdateTenantQuotaRequest {
+    pub max_storage_gb: u64,
+}
+impl ::std::convert::From<&UpdateTenantQuotaRequest> for UpdateTenantQuotaRequest {
+    fn from(value: &UpdateTenantQuotaRequest) -> Self {
+        value.clone()
     }
 }
 ///`UpsertResourceRequest`

@@ -4,6 +4,52 @@ All notable changes to the `graphann` Rust SDK are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.10.0] - 2026-09-30
+
+### Added
+
+- Tenant quota: `get_tenant_quota` and `update_tenant_quota`
+  (`GET`/`PUT /v1/tenants/{tenantID}/quota`, 0 = unlimited). The update needs
+  the node admin token.
+- Admin routes: `get_api_key_status` (`GET /v1/admin/api-key-status`),
+  `list_all_backups` (`GET /v1/admin/backups`, filters `tenant_id` and
+  `index_id`, keyset `cursor`/`limit`, `next_cursor` is empty on the last
+  page) and `get_backup_status` (`GET /v1/admin/backups/status`). The two
+  backup routes exist only when the server runs with `--backup-dir`.
+- `BlockingClient` wrappers for the five new methods.
+- `list_documents_with_options` and `ListDocumentsOptions` to set the page
+  `limit` (server default 100, cap 1000) on document listing.
+- New generated fields and types: `chunk_size` and `chunk_overlap` on
+  `CreateIndexRequest` and `IndexInfo`, `AddDocumentsResponse::warnings`,
+  `SearchRequest::group_by` (`SearchRequestGroupBy`) and `max_per_doc`,
+  `CreateApiKeyRequest::role` (`CreateApiKeyRequestRole`),
+  `EmbedSpaceIndexRow::num_chunks`, `RestoreBackupRequest::name`,
+  `TenantQuotaResponse`, `UpdateTenantQuotaRequest`, `AdminBackupRow`,
+  `AdminBackupList`, `BackupScheduleStatus`, `ApiKeyStatusResponse` and
+  `ApiKeyStatusTenantRow`. The `empty` value of `embed_space_state` and the
+  seven-key `counts` map decode through the regenerated enums.
+- `ErrorCode::InsufficientStorage` (HTTP 507, tenant quota exhausted), plus
+  `BadGateway` and `UnprocessableEntity`, which the server emits but the spec
+  enum omits.
+
+### Changed
+
+- `src/generated/mod.rs` is regenerated from the refreshed spec.
+- **Breaking (source):** generated request structs gained fields, so struct
+  literals must set them or use `..Default::default()` where the type derives
+  `Default`. `CreateIndexRequest` needs `chunk_size` and `chunk_overlap`,
+  `CreateApiKeyRequest` needs `role`, `RestoreBackupRequest` needs `name`.
+- **Breaking (types):** these methods now return the spec's typed response
+  instead of a mismatched or untyped one:
+  - `create_tenant` returns `TenantResponse` (was `Tenant`).
+  - `delete_tenant` returns `DeleteTenantResponse` (was `()`).
+  - `get_document` returns `GetDocumentResponse` (was `serde_json::Value`).
+  - `compact_index`, `clear_index`, `process_pending` and `clear_pending`
+    return `CompactResponse`, `ClearResponse`, `ProcessPendingResponse` and
+    `ClearPendingResponse` (were `serde_json::Value`).
+  - `run_admin_gc` returns `AdminGcResponse` (was `GCResponse`).
+  - `update_llm_settings` takes `LlmSettingsPatch` (was `LlmSettings`).
+
 ## [0.9.1] - 2026-09-07
 
 ### Changed
