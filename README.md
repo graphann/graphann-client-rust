@@ -10,12 +10,12 @@ service.
 
 ## Install
 
-Install the v0.10.1 GitHub release with a tagged Git dependency. This crate
+Install the v0.11.0 GitHub release with a tagged Git dependency. This crate
 is distributed through GitHub, not crates.io.
 
 ```toml
 [dependencies]
-graphann = { git = "https://github.com/graphann/graphann-client-rust", tag = "v0.10.1" }
+graphann = { git = "https://github.com/graphann/graphann-client-rust", tag = "v0.11.0" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
@@ -121,6 +121,9 @@ License       license_status, license_audit
 Admin         embed_space_admin, get_api_key_status, cleanup_orphans, run_admin_gc
 ```
 
+Set the node admin token with `ClientBuilder::admin_token(...)`; it is sent as
+`X-GraphANN-Admin-Token`.
+
 Admin routes (`get_api_key_status`, `list_all_backups`, `get_backup_status`,
 `update_tenant_quota`) need the node admin token. `list_all_backups` and
 `get_backup_status` exist only when the server runs with `--backup-dir`.
@@ -147,7 +150,10 @@ loop {
 ```
 
 `SearchRequest` accepts `group_by: Some(SearchRequestGroupBy::Document)` with
-`max_per_doc` (at least 1) to cap chunks per source document.
+`max_per_doc` (at least 1) to cap chunks per source document. For related
+search, set `related_to` (no `query` or `vector`) plus optional `hops`,
+`fanout`, `novel_only` and `diversity`; walk results carry `path`, `support`
+and `direct_score`. See `AGENTS.md` for an example.
 `CreateIndexRequest` accepts `chunk_size` and `chunk_overlap` (supply both),
 and `CreateApiKeyRequest` accepts an optional `role`.
 

@@ -474,8 +474,8 @@ async fn sync_documents_round_trip() {
         .mount(&server)
         .await;
     let req = SyncDocumentsRequest {
-        user_id: "u_alice".into(),
-        source_type: "github".into(),
+        user_id: "u_alice".parse().unwrap(),
+        source_type: "github".parse().unwrap(),
         shared: true,
         documents: vec![
             SyncDocument {

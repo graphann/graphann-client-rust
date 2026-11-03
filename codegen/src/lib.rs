@@ -85,10 +85,13 @@ pub fn generate(spec_yaml: &str) -> Result<String, Error> {
         .and_then(|c| c.get("schemas"))
         .ok_or_else(|| Error::Spec("missing `components.schemas`".to_string()))?;
 
+    let mut schemas = schemas.clone();
+    drop_wire_defaults(&mut schemas);
+
     // typify consumes JSON Schema, where sibling definitions live under
     // `#/definitions/`. OpenAPI puts them under `#/components/schemas/`, so
     // retarget every `$ref` before handing the set over.
-    let retargeted = serde_json::to_string(schemas)
+    let retargeted = serde_json::to_string(&schemas)
         .map_err(Error::Json)?
         .replace("#/components/schemas/", "#/definitions/");
     let schemas: BTreeMap<String, Schema> =
@@ -133,6 +136,27 @@ pub fn generate(spec_yaml: &str) -> Result<String, Error> {
     Err(Error::Rustfmt(format!(
         "formatting did not stabilise after {MAX_FORMAT_PASSES} passes"
     )))
+}
+
+/// Properties whose spec `default:` documents server behaviour for an *absent*
+/// field. The server rejects the default value when it is sent explicitly
+/// (`fanout`/`novel_only` without `related_to`, internal/server/related.go),
+/// so they must stay `Option` and be omitted when unset instead of becoming
+/// a non-optional field that always serialises.
+const UNSET_ONLY_DEFAULTS: &[(&str, &str)] =
+    &[("SearchRequest", "fanout"), ("SearchRequest", "novel_only")];
+
+fn drop_wire_defaults(schemas: &mut serde_json::Value) {
+    for (schema, prop) in UNSET_ONLY_DEFAULTS {
+        if let Some(p) = schemas
+            .get_mut(*schema)
+            .and_then(|s| s.get_mut("properties"))
+            .and_then(|p| p.get_mut(*prop))
+            .and_then(|p| p.as_object_mut())
+        {
+            p.remove("default");
+        }
+    }
 }
 
 /// rustfmt converges on this input in two passes; the cap only exists so a

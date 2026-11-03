@@ -3,7 +3,7 @@ members = ["codegen"]
 
 [package]
 name = "graphann"
-version = "0.10.1"
+version = "0.11.0"
 edition = "2021"
 rust-version = "1.75"
 license-file = "LICENSE"
@@ -47,6 +47,8 @@ tokio = { version = "1", features = ["full", "test-util"] }
 wiremock = "0.6"
 serde_json = "1"
 futures-util = "0.3"
+# Parses the vendored OpenAPI spec in `tests/spec_coverage.rs`.
+serde_yaml = "0.9"
 tracing-subscriber = "0.3"
 # Lets `tests/generated_staleness.rs` re-run the generator in-process and
 # byte-compare against the committed `src/generated/mod.rs`, so `cargo test`

@@ -32,6 +32,7 @@ use crate::types::SearchResponse;
 pub(crate) const TENANT_HEADER: &str = "X-Tenant-ID";
 /// Header used for the API key.
 pub(crate) const API_KEY_HEADER: &str = "X-API-Key";
+pub(crate) const ADMIN_TOKEN_HEADER: &str = "X-GraphANN-Admin-Token";
 /// Header to opt clients into receiving gzip in responses.
 pub(crate) const ACCEPT_ENCODING: &str = "Accept-Encoding";
 /// Threshold above which request bodies are gzipped before send.
@@ -62,6 +63,7 @@ pub struct ClientConfig {
     pub(crate) base_url: Url,
     pub(crate) tenant_id: Option<String>,
     pub(crate) api_key: Option<RedactedApiKey>,
+    pub(crate) admin_token: Option<RedactedApiKey>,
     pub(crate) timeout: Duration,
     pub(crate) connect_timeout: Duration,
     pub(crate) max_retries: u32,
@@ -116,6 +118,7 @@ impl Default for ClientConfig {
             base_url: Url::parse("http://localhost:38888").expect("valid default url"),
             tenant_id: None,
             api_key: None,
+            admin_token: None,
             timeout: Duration::from_secs(30),
             connect_timeout: Duration::from_secs(10),
             max_retries: 3,
@@ -217,6 +220,16 @@ impl ClientBuilder {
     /// Toggle single-flight coalescing of concurrent identical search calls.
     pub fn singleflight(mut self, on: bool) -> Self {
         self.config.singleflight = on;
+        self
+    }
+
+    /// Node admin token, sent as `X-GraphANN-Admin-Token` on every request.
+    ///
+    /// Node-level routes need it once the server runs with `--strict-auth`
+    /// or any tenant holds a key; it bypasses the tenant checks. The value is
+    /// redacted in `Debug` output.
+    pub fn admin_token(mut self, token: impl Into<String>) -> Self {
+        self.config.admin_token = Some(RedactedApiKey(token.into()));
         self
     }
 
@@ -378,6 +391,9 @@ impl Client {
         }
         if let Some(key) = &self.inner.config.api_key {
             builder = builder.header(API_KEY_HEADER, key.0.as_str());
+        }
+        if let Some(token) = &self.inner.config.admin_token {
+            builder = builder.header(ADMIN_TOKEN_HEADER, token.0.as_str());
         }
         for (k, v) in self.inner.config.extra_headers.iter() {
             builder = builder.header(k, v);

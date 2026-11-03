@@ -21,6 +21,8 @@ Default TLS is `rustls`. Use the `native-tls` feature for the host stack,
 `ClientBuilder` is the only constructor. `base_url` is fallible (URL
 parse); `api_key(tenant_id, api_key)` sets the tenant scope used by every
 tenant-scoped call plus the `X-Tenant-ID` / `X-API-Key` headers.
+`admin_token(token)` sets the `X-GraphANN-Admin-Token` header for node-level
+routes (the server's `--admin-token`).
 
 ```rust
 use std::time::Duration;
@@ -162,6 +164,40 @@ for hit in &resp.results {
         Some(s) => println!("{:?} rerank={s:.3} cosine={:?}", hit.id, hit.score),
         None => println!("{:?} cosine={:?}", hit.id, hit.score),
     }
+}
+# Ok(()) }
+```
+
+## Search: related documents
+
+A related search finds documents like an existing one. Send `related_to` (the
+external ID of the source document) with no `query`, `vector`, `hybrid`,
+`rerank` or `group_by`, and `k` of at most 100. The server returns 400 on a
+sharded index. `hops` (1 to 3) lengthens the walk. `fanout` (1 to 50),
+`novel_only` and `diversity` (0 to 1) need `hops` of 2 or 3; leave all five
+`None` on a plain search, since the server rejects them without `related_to`.
+Walk results carry `path` (a chain of `RelatedHop`), `support` and
+`direct_score`; the response sets `exhaustive`, and a sharded response sets
+`shards_probed`. Each query in a batch accepts the same fields.
+
+```rust
+use std::num::NonZeroU64;
+use graphann::SearchRequest;
+
+# async fn run(client: graphann::Client, index_id: &str) -> Result<(), graphann::Error> {
+let resp = client
+    .search(index_id, SearchRequest {
+        related_to: Some("doc-1".into()),
+        hops: NonZeroU64::new(2),
+        fanout: NonZeroU64::new(10),
+        novel_only: Some(true),
+        diversity: Some(0.3),
+        ..Default::default()
+    })
+    .await?;
+for hit in &resp.results {
+    let hops: Vec<_> = hit.path.iter().filter_map(|h| h.id.as_deref()).collect();
+    println!("{:?} support={:?} via {hops:?}", hit.id, hit.support);
 }
 # Ok(()) }
 ```

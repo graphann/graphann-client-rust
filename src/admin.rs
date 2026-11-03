@@ -44,20 +44,23 @@ impl Client {
         &self,
         opts: ListAllBackupsOptions,
     ) -> Result<AdminBackupList, Error> {
-        let mut query = url::form_urlencoded::Serializer::new(String::new());
-        if let Some(tenant_id) = &opts.tenant_id {
-            query.append_pair("tenant_id", tenant_id);
-        }
-        if let Some(index_id) = &opts.index_id {
-            query.append_pair("index_id", index_id);
-        }
-        if let Some(limit) = opts.limit {
-            query.append_pair("limit", &limit.to_string());
-        }
-        if let Some(cursor) = &opts.cursor {
-            query.append_pair("cursor", cursor);
-        }
-        let query = query.finish();
+        // Scoped so the non-`Send` serializer is not held across the await.
+        let query = {
+            let mut query = url::form_urlencoded::Serializer::new(String::new());
+            if let Some(tenant_id) = &opts.tenant_id {
+                query.append_pair("tenant_id", tenant_id);
+            }
+            if let Some(index_id) = &opts.index_id {
+                query.append_pair("index_id", index_id);
+            }
+            if let Some(limit) = opts.limit {
+                query.append_pair("limit", &limit.to_string());
+            }
+            if let Some(cursor) = &opts.cursor {
+                query.append_pair("cursor", cursor);
+            }
+            query.finish()
+        };
         let path = if query.is_empty() {
             "v1/admin/backups".to_string()
         } else {

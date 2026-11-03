@@ -4,6 +4,41 @@ All notable changes to the `graphann` Rust SDK are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.11.0] - 2026-11-03
+
+### Added
+
+- Related search: `SearchRequest` gains `related_to`, `hops`, `fanout`,
+  `novel_only` and `diversity`. `SearchResult` gains `path` (`Vec<RelatedHop>`),
+  `support` and `direct_score`. `SearchResponse` and `BatchSearchResult` gain
+  `exhaustive`; `SearchResponse` gains `shards_probed`. New exported type
+  `RelatedHop`.
+- `ClientBuilder::admin_token` sends the node admin token as
+  `X-GraphANN-Admin-Token`. `Debug` output redacts it.
+- `tests/spec_coverage.rs` drives one SDK call per operation in the vendored
+  spec against a mock server and fails by `operationId` when an operation has
+  no call or sends the wrong method or path. `tests/related_search.rs` covers
+  the new search and admin-token behaviour.
+- Exported the new generated types `SyncDocumentsRequestSourceType`,
+  `SyncDocumentsRequestUserId`, `UpdateIndexRequestEmbeddingApiKeyEnv` and
+  `UpdateIndexRequestEmbeddingModel`.
+
+### Changed
+
+- Regenerated types from the refreshed spec. `SyncDocumentsRequest::user_id`
+  and `source_type` are validated newtypes (build them with `.parse()` or
+  `try_from`). `UpdateIndexRequest::embedding_model` and
+  `embedding_api_key_env` are validated newtypes. `CreateIndexRequest`
+  `chunk_overlap` is `u64`.
+- The code generator drops the spec `default:` on `SearchRequest.fanout` and
+  `novel_only`, so both are `Option` and omitted when unset. The server
+  rejects either one without `related_to`.
+
+### Fixed
+
+- The future returned by `list_all_backups` is `Send` again, so it can run
+  under `tokio::spawn`.
+
 ## [0.10.1] - 2026-09-30
 
 ### Changed
