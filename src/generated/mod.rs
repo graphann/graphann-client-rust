@@ -7158,6 +7158,11 @@ impl ::std::convert::TryFrom<::std::string::String> for RestoreBackupResponseSta
 ///      "type": "object",
 ///      "additionalProperties": true
 ///    },
+///    "omit_metadata": {
+///      "description": "Drops the `metadata` field from every result: the document's\nsidecar metadata and the chunk fields. Off by default, so an\nexisting client sees exactly what it saw before. Ids, scores,\norder and count equal those of the same request without it;\n`expires_at` expiry, `metadata_filter` and `exclude_external_ids`\nstill decide which rows are returned. Worth setting for a caller\nthat reads only `id` and `score`: a base row then reads no\nmetadata block, unless the block table shows an expiring entry\nin reach or the request carries a `metadata_filter`. Refused\nwith 400 when combined with `group_by` (`chunk_count` is\nreported in the metadata) or `recency` (it reads a sidecar\nfield). On a sharded index the shards build full rows and the\ncoordinator drops the metadata.\n",
+///      "default": false,
+///      "type": "boolean"
+///    },
 ///    "omit_text": {
 ///      "description": "Drops the chunk text from every result. Off by default, so\nan existing client sees exactly what it saw before. Worth\nsetting for a caller that already holds the text -- a RAG\npipeline reading from its own store, or a reranking stage\nkeyed on ids. At k=10, text is 75% of the response body;\nskipping it also skips the per-result zstd decompression of\nthe chunk text store, not just the bytes on the wire.\n",
 ///      "default": false,
@@ -7201,6 +7206,21 @@ pub struct SearchFilter {
     /// the filter. Empty/absent map disables this filter.
     #[serde(default, skip_serializing_if = "::serde_json::Map::is_empty")]
     pub metadata_filter: ::serde_json::Map<::std::string::String, ::serde_json::Value>,
+    /// Drops the `metadata` field from every result: the document's
+    /// sidecar metadata and the chunk fields. Off by default, so an
+    /// existing client sees exactly what it saw before. Ids, scores,
+    /// order and count equal those of the same request without it;
+    /// `expires_at` expiry, `metadata_filter` and `exclude_external_ids`
+    /// still decide which rows are returned. Worth setting for a caller
+    /// that reads only `id` and `score`: a base row then reads no
+    /// metadata block, unless the block table shows an expiring entry
+    /// in reach or the request carries a `metadata_filter`. Refused
+    /// with 400 when combined with `group_by` (`chunk_count` is
+    /// reported in the metadata) or `recency` (it reads a sidecar
+    /// field). On a sharded index the shards build full rows and the
+    /// coordinator drops the metadata.
+    #[serde(default)]
+    pub omit_metadata: bool,
     /// Drops the chunk text from every result. Off by default, so
     /// an existing client sees exactly what it saw before. Worth
     /// setting for a caller that already holds the text -- a RAG
@@ -7226,6 +7246,7 @@ impl ::std::default::Default for SearchFilter {
             equals: Default::default(),
             exclude_external_ids: Default::default(),
             metadata_filter: Default::default(),
+            omit_metadata: Default::default(),
             omit_text: Default::default(),
             repo_ids: Default::default(),
         }
