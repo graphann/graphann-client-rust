@@ -271,10 +271,7 @@ async fn create_index_sends_chunk_config_and_decodes_it() {
             name: "chunky".into(),
             chunk_size: Some(256),
             chunk_overlap: Some(32),
-            approximate: None,
-            compression: None,
-            description: None,
-            id: None,
+            ..Default::default()
         })
         .await
         .unwrap();

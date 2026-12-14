@@ -338,6 +338,9 @@ impl ::std::convert::From<&AdminBackupRow> for AdminBackupRow {
 ///      "items": {
 ///        "type": "string"
 ///      }
+///    },
+///    "stale_files": {
+///      "$ref": "#/definitions/CleanupStaleFiles"
 ///    }
 ///  }
 ///}
@@ -352,6 +355,8 @@ pub struct AdminCleanupResponse {
     pub min_age: ::std::string::String,
     ///Absolute paths removed (or, under dry_run, that would be removed).
     pub removed: ::std::vec::Vec<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub stale_files: ::std::option::Option<CleanupStaleFiles>,
 }
 impl ::std::convert::From<&AdminCleanupResponse> for AdminCleanupResponse {
     fn from(value: &AdminCleanupResponse) -> Self {
@@ -1228,12 +1233,23 @@ impl ::std::default::Default for BatchSearchResponse {
 ///{
 ///  "type": "object",
 ///  "properties": {
+///    "answerable": {
+///      "description": "As `SearchResponse.answerable`, for a query that sets `min_score`.",
+///      "type": "boolean"
+///    },
+///    "context": {
+///      "$ref": "#/definitions/ContextInfo"
+///    },
 ///    "error": {
-///      "description": "Set instead of `results`/`total` when this one query failed; the rest of the batch is unaffected.",
+///      "description": "Set when this one query failed, with an empty `results` and a `total` of 0; the rest of the batch is unaffected.",
 ///      "type": "string"
 ///    },
 ///    "exhaustive": {
 ///      "description": "As `SearchResponse.exhaustive`, for a related walk in the batch.",
+///      "type": "boolean"
+///    },
+///    "min_score_applied": {
+///      "description": "As `SearchResponse.min_score_applied`, for a query that sets `min_score`.",
 ///      "type": "boolean"
 ///    },
 ///    "results": {
@@ -1251,12 +1267,20 @@ impl ::std::default::Default for BatchSearchResponse {
 /// </details>
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct BatchSearchResult {
-    ///Set instead of `results`/`total` when this one query failed; the rest of the batch is unaffected.
+    ///As `SearchResponse.answerable`, for a query that sets `min_score`.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub answerable: ::std::option::Option<bool>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub context: ::std::option::Option<ContextInfo>,
+    ///Set when this one query failed, with an empty `results` and a `total` of 0; the rest of the batch is unaffected.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub error: ::std::option::Option<::std::string::String>,
     ///As `SearchResponse.exhaustive`, for a related walk in the batch.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub exhaustive: ::std::option::Option<bool>,
+    ///As `SearchResponse.min_score_applied`, for a query that sets `min_score`.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub min_score_applied: ::std::option::Option<bool>,
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
     pub results: ::std::vec::Vec<SearchResult>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
@@ -1270,8 +1294,11 @@ impl ::std::convert::From<&BatchSearchResult> for BatchSearchResult {
 impl ::std::default::Default for BatchSearchResult {
     fn default() -> Self {
         Self {
+            answerable: Default::default(),
+            context: Default::default(),
             error: Default::default(),
             exhaustive: Default::default(),
+            min_score_applied: Default::default(),
             results: Default::default(),
             total: Default::default(),
         }
@@ -1521,6 +1548,115 @@ impl ::std::default::Default for ChunkResponse {
             start: Default::default(),
             text: Default::default(),
         }
+    }
+}
+///`Citation`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "required": [
+///    "end",
+///    "start",
+///    "text"
+///  ],
+///  "properties": {
+///    "end": {
+///      "description": "UTF-8 byte offset of the sentence end, exclusive.",
+///      "type": "integer"
+///    },
+///    "start": {
+///      "description": "UTF-8 byte offset of the sentence start in the passage `text`, on a code point boundary.",
+///      "type": "integer"
+///    },
+///    "text": {
+///      "description": "The cited sentence, equal to the bytes `[start, end)` of the passage `text`.",
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct Citation {
+    ///UTF-8 byte offset of the sentence end, exclusive.
+    pub end: i64,
+    ///UTF-8 byte offset of the sentence start in the passage `text`, on a code point boundary.
+    pub start: i64,
+    ///The cited sentence, equal to the bytes `[start, end)` of the passage `text`.
+    pub text: ::std::string::String,
+}
+impl ::std::convert::From<&Citation> for Citation {
+    fn from(value: &Citation) -> Self {
+        value.clone()
+    }
+}
+/// Result of the stale `.part` and temporary file sweep of
+/// `POST /v1/admin/cleanup-orphans`. Present only when the sweep ran.
+/// When `dry_run` is true, `removed` lists what a real run would remove
+/// and nothing is deleted.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "Result of the stale `.part` and temporary file sweep of\n`POST /v1/admin/cleanup-orphans`. Present only when the sweep ran.\nWhen `dry_run` is true, `removed` lists what a real run would remove\nand nothing is deleted.\n",
+///  "type": "object",
+///  "required": [
+///    "failed",
+///    "freed_bytes",
+///    "protected",
+///    "removed"
+///  ],
+///  "properties": {
+///    "error": {
+///      "description": "Set when the sweep did not run to the end, for example when the transfer\nstate was unreadable. Nothing is removed in that case.\n",
+///      "type": "string"
+///    },
+///    "failed": {
+///      "description": "Number of files whose removal or listing failed. The sweep goes on after each.",
+///      "type": "integer"
+///    },
+///    "freed_bytes": {
+///      "description": "Size of the files in `removed`.",
+///      "type": "integer",
+///      "format": "int64"
+///    },
+///    "protected": {
+///      "description": "Number of stale-looking files kept because a running or resumable transfer uses their directory.",
+///      "type": "integer"
+///    },
+///    "removed": {
+///      "description": "Absolute paths removed (or, under dry_run, that would be removed).",
+///      "type": "array",
+///      "items": {
+///        "type": "string"
+///      }
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct CleanupStaleFiles {
+    /// Set when the sweep did not run to the end, for example when the transfer
+    /// state was unreadable. Nothing is removed in that case.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub error: ::std::option::Option<::std::string::String>,
+    ///Number of files whose removal or listing failed. The sweep goes on after each.
+    pub failed: i64,
+    ///Size of the files in `removed`.
+    pub freed_bytes: i64,
+    ///Number of stale-looking files kept because a running or resumable transfer uses their directory.
+    pub protected: i64,
+    ///Absolute paths removed (or, under dry_run, that would be removed).
+    pub removed: ::std::vec::Vec<::std::string::String>,
+}
+impl ::std::convert::From<&CleanupStaleFiles> for CleanupStaleFiles {
+    fn from(value: &CleanupStaleFiles) -> Self {
+        value.clone()
     }
 }
 ///`ClearPendingResponse`
@@ -2457,6 +2593,202 @@ impl ::std::convert::TryFrom<::std::string::String> for Compression {
         value.parse()
     }
 }
+/// Returns the passages of the `k`-result pool that fit a token budget.
+/// Passages are taken in rank order. A passage that does not fit is
+/// skipped and the scan goes on. A passage whose whitespace-normalised
+/// text a kept passage already carries is dropped. Each kept passage
+/// gains `tokens` and `cite`. The response gains `context`. Needs
+/// passage text: it returns 400 with `filter.omit_text`, `group_by` or
+/// `related_to`, and on a sharded index. It bypasses the result cache.
+/// `k` is the pool size. Unset is the legacy response.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "Returns the passages of the `k`-result pool that fit a token budget.\nPassages are taken in rank order. A passage that does not fit is\nskipped and the scan goes on. A passage whose whitespace-normalised\ntext a kept passage already carries is dropped. Each kept passage\ngains `tokens` and `cite`. The response gains `context`. Needs\npassage text: it returns 400 with `filter.omit_text`, `group_by` or\n`related_to`, and on a sharded index. It bypasses the result cache.\n`k` is the pool size. Unset is the legacy response.\n",
+///  "type": "object",
+///  "required": [
+///    "tokens"
+///  ],
+///  "properties": {
+///    "tokens": {
+///      "description": "The token budget.",
+///      "type": "integer",
+///      "maximum": 32768.0,
+///      "minimum": 1.0
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct ContextBudget {
+    ///The token budget.
+    pub tokens: ::std::num::NonZeroU64,
+}
+impl ::std::convert::From<&ContextBudget> for ContextBudget {
+    fn from(value: &ContextBudget) -> Self {
+        value.clone()
+    }
+}
+///Set when the request had `context_budget`.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "Set when the request had `context_budget`.",
+///  "type": "object",
+///  "required": [
+///    "budget",
+///    "candidates",
+///    "dropped_duplicates",
+///    "dropped_over_budget",
+///    "token_count_source",
+///    "tokens_used"
+///  ],
+///  "properties": {
+///    "budget": {
+///      "type": "integer"
+///    },
+///    "candidates": {
+///      "description": "Size of the pool the budget was applied to.",
+///      "type": "integer"
+///    },
+///    "dropped_duplicates": {
+///      "type": "integer"
+///    },
+///    "dropped_over_budget": {
+///      "description": "Passages skipped because they did not fit the budget left at their turn.",
+///      "type": "integer"
+///    },
+///    "token_count_source": {
+///      "description": "`local_tokenizer` counts in the vocabulary of the index's bundled\nembedding model (an index with its own vectors never uses it).\n`byte_bound` uses the text length in bytes, an upper bound for any\ntokenizer that spends at least one byte per token. `mixed` is both.\nA `local_tokenizer` count is not the count of the client's own model.\n",
+///      "type": "string",
+///      "enum": [
+///        "local_tokenizer",
+///        "byte_bound",
+///        "mixed"
+///      ]
+///    },
+///    "tokens_used": {
+///      "description": "Sum of `tokens` over the returned results; at most `budget`.",
+///      "type": "integer"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct ContextInfo {
+    pub budget: i64,
+    ///Size of the pool the budget was applied to.
+    pub candidates: i64,
+    pub dropped_duplicates: i64,
+    ///Passages skipped because they did not fit the budget left at their turn.
+    pub dropped_over_budget: i64,
+    /// `local_tokenizer` counts in the vocabulary of the index's bundled
+    /// embedding model (an index with its own vectors never uses it).
+    /// `byte_bound` uses the text length in bytes, an upper bound for any
+    /// tokenizer that spends at least one byte per token. `mixed` is both.
+    /// A `local_tokenizer` count is not the count of the client's own model.
+    pub token_count_source: ContextInfoTokenCountSource,
+    ///Sum of `tokens` over the returned results; at most `budget`.
+    pub tokens_used: i64,
+}
+impl ::std::convert::From<&ContextInfo> for ContextInfo {
+    fn from(value: &ContextInfo) -> Self {
+        value.clone()
+    }
+}
+/// `local_tokenizer` counts in the vocabulary of the index's bundled
+/// embedding model (an index with its own vectors never uses it).
+/// `byte_bound` uses the text length in bytes, an upper bound for any
+/// tokenizer that spends at least one byte per token. `mixed` is both.
+/// A `local_tokenizer` count is not the count of the client's own model.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "`local_tokenizer` counts in the vocabulary of the index's bundled\nembedding model (an index with its own vectors never uses it).\n`byte_bound` uses the text length in bytes, an upper bound for any\ntokenizer that spends at least one byte per token. `mixed` is both.\nA `local_tokenizer` count is not the count of the client's own model.\n",
+///  "type": "string",
+///  "enum": [
+///    "local_tokenizer",
+///    "byte_bound",
+///    "mixed"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum ContextInfoTokenCountSource {
+    #[serde(rename = "local_tokenizer")]
+    LocalTokenizer,
+    #[serde(rename = "byte_bound")]
+    ByteBound,
+    #[serde(rename = "mixed")]
+    Mixed,
+}
+impl ::std::convert::From<&Self> for ContextInfoTokenCountSource {
+    fn from(value: &ContextInfoTokenCountSource) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for ContextInfoTokenCountSource {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::LocalTokenizer => f.write_str("local_tokenizer"),
+            Self::ByteBound => f.write_str("byte_bound"),
+            Self::Mixed => f.write_str("mixed"),
+        }
+    }
+}
+impl ::std::str::FromStr for ContextInfoTokenCountSource {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "local_tokenizer" => Ok(Self::LocalTokenizer),
+            "byte_bound" => Ok(Self::ByteBound),
+            "mixed" => Ok(Self::Mixed),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for ContextInfoTokenCountSource {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for ContextInfoTokenCountSource {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for ContextInfoTokenCountSource {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
 ///`CreateApiKeyRequest`
 ///
 /// <details><summary>JSON schema</summary>
@@ -2714,6 +3046,27 @@ impl ::std::default::Default for CreateBackupResponse {
 ///      "maximum": 8192.0,
 ///      "minimum": 64.0
 ///    },
+///    "chunker_api_key_env": {
+///      "description": "ENV VAR NAME holding the chunker bearer key. Same rules as `reranker_api_key_env`. Requires `chunker_url`.",
+///      "type": "string",
+///      "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
+///    },
+///    "chunker_max_chunks": {
+///      "description": "Largest number of chunks one document may yield. More is an error. 0 means 2000. Requires `chunker_url`.",
+///      "type": "integer",
+///      "maximum": 100000.0,
+///      "minimum": 0.0
+///    },
+///    "chunker_timeout_ms": {
+///      "description": "Total timeout of one chunker call in milliseconds. 0 means 10000. Requires `chunker_url`.",
+///      "type": "integer",
+///      "maximum": 120000.0,
+///      "minimum": 0.0
+///    },
+///    "chunker_url": {
+///      "description": "Per-index external chunker. When set, ingest posts each document\nto this URL instead of using the in-process chunker (wire\ncontract: `ExternalChunkerRequest`, `ExternalChunkerResponse`).\nSame URL rules as `reranker_url`. `chunk_size` and\n`chunk_overlap` are sent as hints. A failed call fails the whole\ningest request with `502`; the server never falls back to the\nin-process chunker. Empty (the default) keeps the in-process\nchunker. Not replicated by `--raft`: set it on every node.\n",
+///      "type": "string"
+///    },
 ///    "compression": {
 ///      "description": "Compression mode for the new index. Optional; when omitted the\nserver's `--default-compression` value is used. Once set,\ncontrols the on-disk format produced by every subsequent\ncompaction. To change mode after creation use the offline\n`graphann recompact` CLI tool.\n",
 ///      "$ref": "#/definitions/Compression"
@@ -2728,6 +3081,19 @@ impl ::std::default::Default for CreateBackupResponse {
 ///    },
 ///    "name": {
 ///      "description": "Human-readable index name.",
+///      "type": "string"
+///    },
+///    "reranker_api_key_env": {
+///      "description": "ENV VAR NAME holding the reranker bearer key, sent as\n`Authorization: Bearer <value>`. Never send the key itself. The\nsame name rules and `--embedding-key-env-allowlist` policy as\n`embedding_api_key_env` apply. Requires `reranker_url`. A named\nvariable that is empty at search time counts as a rerank failure.\n",
+///      "type": "string",
+///      "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
+///    },
+///    "reranker_model": {
+///      "description": "Model name sent in the reranker request body. Requires `reranker_url`. At most 256 bytes.",
+///      "type": "string"
+///    },
+///    "reranker_url": {
+///      "description": "Per-index cross-encoder reranker, a llama.cpp-compatible\n`/v1/rerank` endpoint. When set, searches on this index with\n`rerank=true` use it instead of the server-wide `--reranker-url`.\nMust be an `http` or `https` URL with a host, at most 2048 bytes.\nThe URL is operator-provided and is not restricted to public\naddresses. Logs show it without credentials, query or fragment.\nEmpty (the default) uses the server-wide reranker. Creating or\nchanging it needs the admin role.\n",
 ///      "type": "string"
 ///    }
 ///  }
@@ -2774,6 +3140,25 @@ pub struct CreateIndexRequest {
     /// clamped down at chunking time.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub chunk_size: ::std::option::Option<i64>,
+    ///ENV VAR NAME holding the chunker bearer key. Same rules as `reranker_api_key_env`. Requires `chunker_url`.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub chunker_api_key_env: ::std::option::Option<CreateIndexRequestChunkerApiKeyEnv>,
+    ///Largest number of chunks one document may yield. More is an error. 0 means 2000. Requires `chunker_url`.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub chunker_max_chunks: ::std::option::Option<i64>,
+    ///Total timeout of one chunker call in milliseconds. 0 means 10000. Requires `chunker_url`.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub chunker_timeout_ms: ::std::option::Option<i64>,
+    /// Per-index external chunker. When set, ingest posts each document
+    /// to this URL instead of using the in-process chunker (wire
+    /// contract: `ExternalChunkerRequest`, `ExternalChunkerResponse`).
+    /// Same URL rules as `reranker_url`. `chunk_size` and
+    /// `chunk_overlap` are sent as hints. A failed call fails the whole
+    /// ingest request with `502`; the server never falls back to the
+    /// in-process chunker. Empty (the default) keeps the in-process
+    /// chunker. Not replicated by `--raft`: set it on every node.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub chunker_url: ::std::option::Option<::std::string::String>,
     /// Compression mode for the new index. Optional; when omitted the
     /// server's `--default-compression` value is used. Once set,
     /// controls the on-disk format produced by every subsequent
@@ -2789,10 +3174,194 @@ pub struct CreateIndexRequest {
     pub id: ::std::option::Option<::std::string::String>,
     ///Human-readable index name.
     pub name: ::std::string::String,
+    /// ENV VAR NAME holding the reranker bearer key, sent as
+    /// `Authorization: Bearer <value>`. Never send the key itself. The
+    /// same name rules and `--embedding-key-env-allowlist` policy as
+    /// `embedding_api_key_env` apply. Requires `reranker_url`. A named
+    /// variable that is empty at search time counts as a rerank failure.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub reranker_api_key_env: ::std::option::Option<CreateIndexRequestRerankerApiKeyEnv>,
+    ///Model name sent in the reranker request body. Requires `reranker_url`. At most 256 bytes.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub reranker_model: ::std::option::Option<::std::string::String>,
+    /// Per-index cross-encoder reranker, a llama.cpp-compatible
+    /// `/v1/rerank` endpoint. When set, searches on this index with
+    /// `rerank=true` use it instead of the server-wide `--reranker-url`.
+    /// Must be an `http` or `https` URL with a host, at most 2048 bytes.
+    /// The URL is operator-provided and is not restricted to public
+    /// addresses. Logs show it without credentials, query or fragment.
+    /// Empty (the default) uses the server-wide reranker. Creating or
+    /// changing it needs the admin role.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub reranker_url: ::std::option::Option<::std::string::String>,
 }
 impl ::std::convert::From<&CreateIndexRequest> for CreateIndexRequest {
     fn from(value: &CreateIndexRequest) -> Self {
         value.clone()
+    }
+}
+///ENV VAR NAME holding the chunker bearer key. Same rules as `reranker_api_key_env`. Requires `chunker_url`.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "ENV VAR NAME holding the chunker bearer key. Same rules as `reranker_api_key_env`. Requires `chunker_url`.",
+///  "type": "string",
+///  "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
+///}
+/// ```
+/// </details>
+#[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[serde(transparent)]
+pub struct CreateIndexRequestChunkerApiKeyEnv(::std::string::String);
+impl ::std::ops::Deref for CreateIndexRequestChunkerApiKeyEnv {
+    type Target = ::std::string::String;
+    fn deref(&self) -> &::std::string::String {
+        &self.0
+    }
+}
+impl ::std::convert::From<CreateIndexRequestChunkerApiKeyEnv> for ::std::string::String {
+    fn from(value: CreateIndexRequestChunkerApiKeyEnv) -> Self {
+        value.0
+    }
+}
+impl ::std::convert::From<&CreateIndexRequestChunkerApiKeyEnv>
+    for CreateIndexRequestChunkerApiKeyEnv
+{
+    fn from(value: &CreateIndexRequestChunkerApiKeyEnv) -> Self {
+        value.clone()
+    }
+}
+impl ::std::str::FromStr for CreateIndexRequestChunkerApiKeyEnv {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        static PATTERN: ::std::sync::LazyLock<::regress::Regex> =
+            ::std::sync::LazyLock::new(|| {
+                ::regress::Regex::new("^[A-Z_][A-Z0-9_]{0,127}$").unwrap()
+            });
+        if PATTERN.find(value).is_none() {
+            return Err("doesn't match pattern \"^[A-Z_][A-Z0-9_]{0,127}$\"".into());
+        }
+        Ok(Self(value.to_string()))
+    }
+}
+impl ::std::convert::TryFrom<&str> for CreateIndexRequestChunkerApiKeyEnv {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for CreateIndexRequestChunkerApiKeyEnv {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for CreateIndexRequestChunkerApiKeyEnv {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for CreateIndexRequestChunkerApiKeyEnv {
+    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    where
+        D: ::serde::Deserializer<'de>,
+    {
+        ::std::string::String::deserialize(deserializer)?
+            .parse()
+            .map_err(|e: self::error::ConversionError| {
+                <D::Error as ::serde::de::Error>::custom(e.to_string())
+            })
+    }
+}
+/// ENV VAR NAME holding the reranker bearer key, sent as
+/// `Authorization: Bearer <value>`. Never send the key itself. The
+/// same name rules and `--embedding-key-env-allowlist` policy as
+/// `embedding_api_key_env` apply. Requires `reranker_url`. A named
+/// variable that is empty at search time counts as a rerank failure.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "ENV VAR NAME holding the reranker bearer key, sent as\n`Authorization: Bearer <value>`. Never send the key itself. The\nsame name rules and `--embedding-key-env-allowlist` policy as\n`embedding_api_key_env` apply. Requires `reranker_url`. A named\nvariable that is empty at search time counts as a rerank failure.\n",
+///  "type": "string",
+///  "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
+///}
+/// ```
+/// </details>
+#[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[serde(transparent)]
+pub struct CreateIndexRequestRerankerApiKeyEnv(::std::string::String);
+impl ::std::ops::Deref for CreateIndexRequestRerankerApiKeyEnv {
+    type Target = ::std::string::String;
+    fn deref(&self) -> &::std::string::String {
+        &self.0
+    }
+}
+impl ::std::convert::From<CreateIndexRequestRerankerApiKeyEnv> for ::std::string::String {
+    fn from(value: CreateIndexRequestRerankerApiKeyEnv) -> Self {
+        value.0
+    }
+}
+impl ::std::convert::From<&CreateIndexRequestRerankerApiKeyEnv>
+    for CreateIndexRequestRerankerApiKeyEnv
+{
+    fn from(value: &CreateIndexRequestRerankerApiKeyEnv) -> Self {
+        value.clone()
+    }
+}
+impl ::std::str::FromStr for CreateIndexRequestRerankerApiKeyEnv {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        static PATTERN: ::std::sync::LazyLock<::regress::Regex> =
+            ::std::sync::LazyLock::new(|| {
+                ::regress::Regex::new("^[A-Z_][A-Z0-9_]{0,127}$").unwrap()
+            });
+        if PATTERN.find(value).is_none() {
+            return Err("doesn't match pattern \"^[A-Z_][A-Z0-9_]{0,127}$\"".into());
+        }
+        Ok(Self(value.to_string()))
+    }
+}
+impl ::std::convert::TryFrom<&str> for CreateIndexRequestRerankerApiKeyEnv {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for CreateIndexRequestRerankerApiKeyEnv {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for CreateIndexRequestRerankerApiKeyEnv {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for CreateIndexRequestRerankerApiKeyEnv {
+    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    where
+        D: ::serde::Deserializer<'de>,
+    {
+        ::std::string::String::deserialize(deserializer)?
+            .parse()
+            .map_err(|e: self::error::ConversionError| {
+                <D::Error as ::serde::de::Error>::custom(e.to_string())
+            })
     }
 }
 ///`CreateTenantRequest`
@@ -3635,6 +4204,151 @@ impl ::std::convert::From<&ErrorEnvelope> for ErrorEnvelope {
         value.clone()
     }
 }
+/// Body that the server POSTs to an index's `chunker_url`, one request per
+/// document, with `Content-Type: application/json` and, when
+/// `chunker_api_key_env` is set, `Authorization: Bearer <key>`. A document
+/// that is empty or only whitespace is not sent.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "Body that the server POSTs to an index's `chunker_url`, one request per\ndocument, with `Content-Type: application/json` and, when\n`chunker_api_key_env` is set, `Authorization: Bearer <key>`. A document\nthat is empty or only whitespace is not sent.\n",
+///  "type": "object",
+///  "required": [
+///    "chunk_overlap",
+///    "chunk_size",
+///    "text"
+///  ],
+///  "properties": {
+///    "chunk_overlap": {
+///      "description": "The index's `chunk_overlap` (hint). 0 when the index sets none.",
+///      "type": "integer"
+///    },
+///    "chunk_size": {
+///      "description": "The index's `chunk_size` (hint). 0 when the index sets none.",
+///      "type": "integer"
+///    },
+///    "text": {
+///      "description": "The document text.",
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct ExternalChunkerRequest {
+    ///The index's `chunk_overlap` (hint). 0 when the index sets none.
+    pub chunk_overlap: i64,
+    ///The index's `chunk_size` (hint). 0 when the index sets none.
+    pub chunk_size: i64,
+    ///The document text.
+    pub text: ::std::string::String,
+}
+impl ::std::convert::From<&ExternalChunkerRequest> for ExternalChunkerRequest {
+    fn from(value: &ExternalChunkerRequest) -> Self {
+        value.clone()
+    }
+}
+/// Required answer of a chunker: HTTP `200` with this body, at most 16 MiB.
+/// Any other status, a body over the cap, invalid JSON, a redirect to
+/// another scheme, no answer within `chunker_timeout_ms`, zero chunks,
+/// more than `chunker_max_chunks` chunks, or a chunk whose `text` is empty
+/// or whitespace fails the ingest request with `502`. The server stores
+/// `text` of each chunk in order.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "Required answer of a chunker: HTTP `200` with this body, at most 16 MiB.\nAny other status, a body over the cap, invalid JSON, a redirect to\nanother scheme, no answer within `chunker_timeout_ms`, zero chunks,\nmore than `chunker_max_chunks` chunks, or a chunk whose `text` is empty\nor whitespace fails the ingest request with `502`. The server stores\n`text` of each chunk in order.\n",
+///  "type": "object",
+///  "required": [
+///    "chunks"
+///  ],
+///  "properties": {
+///    "chunks": {
+///      "type": "array",
+///      "items": {
+///        "type": "object",
+///        "required": [
+///          "text"
+///        ],
+///        "properties": {
+///          "end": {
+///            "description": "Optional end offset in the document. Stored as given, 0 when absent.",
+///            "type": "integer"
+///          },
+///          "start": {
+///            "description": "Optional start offset in the document. Stored as given, 0 when absent.",
+///            "type": "integer"
+///          },
+///          "text": {
+///            "description": "Chunk text. Must not be empty.",
+///            "type": "string"
+///          }
+///        }
+///      }
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct ExternalChunkerResponse {
+    pub chunks: ::std::vec::Vec<ExternalChunkerResponseChunksItem>,
+}
+impl ::std::convert::From<&ExternalChunkerResponse> for ExternalChunkerResponse {
+    fn from(value: &ExternalChunkerResponse) -> Self {
+        value.clone()
+    }
+}
+///`ExternalChunkerResponseChunksItem`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "object",
+///  "required": [
+///    "text"
+///  ],
+///  "properties": {
+///    "end": {
+///      "description": "Optional end offset in the document. Stored as given, 0 when absent.",
+///      "type": "integer"
+///    },
+///    "start": {
+///      "description": "Optional start offset in the document. Stored as given, 0 when absent.",
+///      "type": "integer"
+///    },
+///    "text": {
+///      "description": "Chunk text. Must not be empty.",
+///      "type": "string"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct ExternalChunkerResponseChunksItem {
+    ///Optional end offset in the document. Stored as given, 0 when absent.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub end: ::std::option::Option<i64>,
+    ///Optional start offset in the document. Stored as given, 0 when absent.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub start: ::std::option::Option<i64>,
+    ///Chunk text. Must not be empty.
+    pub text: ::std::string::String,
+}
+impl ::std::convert::From<&ExternalChunkerResponseChunksItem>
+    for ExternalChunkerResponseChunksItem
+{
+    fn from(value: &ExternalChunkerResponseChunksItem) -> Self {
+        value.clone()
+    }
+}
 ///`FlushIndexResponse`
 ///
 /// <details><summary>JSON schema</summary>
@@ -4156,6 +4870,22 @@ impl ::std::convert::TryFrom<::std::string::String> for ImportDocumentsResponseS
 ///      "description": "Per-index chunker override, if set via\n`CreateIndexRequest.chunk_size`. Absent/zero means the server\ndefault (512 bytes) is used. This is the REQUESTED size; the\neffective size used at chunking time is also capped by the\nindex's embedding model's token limit (see\n`CreateIndexRequest.chunk_size`) and may be smaller.\n",
 ///      "type": "integer"
 ///    },
+///    "chunker_api_key_env": {
+///      "description": "ENV VAR NAME holding the external chunker key, if set.",
+///      "type": "string"
+///    },
+///    "chunker_max_chunks": {
+///      "description": "Largest chunk count per document. Absent means 2000.",
+///      "type": "integer"
+///    },
+///    "chunker_timeout_ms": {
+///      "description": "Chunker call timeout in milliseconds. Absent means 10000.",
+///      "type": "integer"
+///    },
+///    "chunker_url": {
+///      "description": "Per-index external chunker URL, if set. Absent for an index on the in-process chunker. See `CreateIndexRequest.chunker_url`.",
+///      "type": "string"
+///    },
 ///    "compression": {
 ///      "description": "Currently configured compression mode. Reflects the value set at\ncreation time (or the server default when the request omitted it).\nEmpty string indicates a legacy index that predates this field; it\nwill adopt the server default at the next compaction.\n",
 ///      "$ref": "#/definitions/Compression"
@@ -4225,6 +4955,18 @@ impl ::std::convert::TryFrom<::std::string::String> for ImportDocumentsResponseS
 ///      "description": "On-disk directory the index is stored under.",
 ///      "type": "string"
 ///    },
+///    "reranker_api_key_env": {
+///      "description": "ENV VAR NAME holding the per-index reranker key, if set.",
+///      "type": "string"
+///    },
+///    "reranker_model": {
+///      "description": "Per-index reranker model name, if set.",
+///      "type": "string"
+///    },
+///    "reranker_url": {
+///      "description": "Per-index reranker URL, if set. Absent for an index on the server-wide reranker. See `CreateIndexRequest.reranker_url`.",
+///      "type": "string"
+///    },
 ///    "status": {
 ///      "type": "string",
 ///      "enum": [
@@ -4272,6 +5014,18 @@ pub struct IndexInfo {
     /// `CreateIndexRequest.chunk_size`) and may be smaller.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub chunk_size: ::std::option::Option<i64>,
+    ///ENV VAR NAME holding the external chunker key, if set.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub chunker_api_key_env: ::std::option::Option<::std::string::String>,
+    ///Largest chunk count per document. Absent means 2000.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub chunker_max_chunks: ::std::option::Option<i64>,
+    ///Chunker call timeout in milliseconds. Absent means 10000.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub chunker_timeout_ms: ::std::option::Option<i64>,
+    ///Per-index external chunker URL, if set. Absent for an index on the in-process chunker. See `CreateIndexRequest.chunker_url`.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub chunker_url: ::std::option::Option<::std::string::String>,
     /// Currently configured compression mode. Reflects the value set at
     /// creation time (or the server default when the request omitted it).
     /// Empty string indicates a legacy index that predates this field; it
@@ -4328,6 +5082,15 @@ pub struct IndexInfo {
     ///On-disk directory the index is stored under.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub path: ::std::option::Option<::std::string::String>,
+    ///ENV VAR NAME holding the per-index reranker key, if set.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub reranker_api_key_env: ::std::option::Option<::std::string::String>,
+    ///Per-index reranker model name, if set.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub reranker_model: ::std::option::Option<::std::string::String>,
+    ///Per-index reranker URL, if set. Absent for an index on the server-wide reranker. See `CreateIndexRequest.reranker_url`.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub reranker_url: ::std::option::Option<::std::string::String>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub status: ::std::option::Option<IndexInfoStatus>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
@@ -4354,6 +5117,10 @@ impl ::std::default::Default for IndexInfo {
             approximate: Default::default(),
             chunk_overlap: Default::default(),
             chunk_size: Default::default(),
+            chunker_api_key_env: Default::default(),
+            chunker_max_chunks: Default::default(),
+            chunker_timeout_ms: Default::default(),
+            chunker_url: Default::default(),
             compression: Default::default(),
             created_at: Default::default(),
             created_by: Default::default(),
@@ -4372,6 +5139,9 @@ impl ::std::default::Default for IndexInfo {
             num_chunks: Default::default(),
             num_docs: Default::default(),
             path: Default::default(),
+            reranker_api_key_env: Default::default(),
+            reranker_model: Default::default(),
+            reranker_url: Default::default(),
             status: Default::default(),
             tenant_id: Default::default(),
             updated_at: Default::default(),
@@ -6936,6 +7706,60 @@ impl ::std::default::Default for RebuildGraphResponse {
         }
     }
 }
+/// A freshness boost added to the reranked pool before the cut to `k`.
+/// The boost `weight * 2^(-age/half_life)` goes on the score that orders
+/// the results: `rerank_score` when the reranker ran, `score` otherwise.
+/// `weight` is in the units of that score. `age` is the time since the
+/// RFC3339 string in the sidecar field, clamped at zero. A row whose field
+/// is missing or not RFC3339 keeps its score. With `rerank`, the rerank
+/// pool stays the one `candidate_k` and `k` give without `recency`. The
+/// boost reorders the top `3*k` rows and never adds a row from outside
+/// that pool. The response sets `recency_applied`. A request with
+/// `recency` skips the result cache and returns 400 on a sharded index, in
+/// related mode and in `search/batch`.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "A freshness boost added to the reranked pool before the cut to `k`.\nThe boost `weight * 2^(-age/half_life)` goes on the score that orders\nthe results: `rerank_score` when the reranker ran, `score` otherwise.\n`weight` is in the units of that score. `age` is the time since the\nRFC3339 string in the sidecar field, clamped at zero. A row whose field\nis missing or not RFC3339 keeps its score. With `rerank`, the rerank\npool stays the one `candidate_k` and `k` give without `recency`. The\nboost reorders the top `3*k` rows and never adds a row from outside\nthat pool. The response sets `recency_applied`. A request with\n`recency` skips the result cache and returns 400 on a sharded index, in\nrelated mode and in `search/batch`.\n",
+///  "type": "object",
+///  "required": [
+///    "field",
+///    "half_life",
+///    "weight"
+///  ],
+///  "properties": {
+///    "field": {
+///      "description": "Sidecar metadata key that holds an RFC3339 timestamp.",
+///      "type": "string"
+///    },
+///    "half_life": {
+///      "description": "A Go duration such as `24h`. It must be positive.",
+///      "type": "string",
+///      "example": "24h"
+///    },
+///    "weight": {
+///      "description": "The boost for a row of age zero, in score units. It must be positive and finite.",
+///      "type": "number"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct RecencyBoost {
+    ///Sidecar metadata key that holds an RFC3339 timestamp.
+    pub field: ::std::string::String,
+    ///A Go duration such as `24h`. It must be positive.
+    pub half_life: ::std::string::String,
+    pub weight: f64,
+}
+impl ::std::convert::From<&RecencyBoost> for RecencyBoost {
+    fn from(value: &RecencyBoost) -> Self {
+        value.clone()
+    }
+}
 ///`RelatedHop`
 ///
 /// <details><summary>JSON schema</summary>
@@ -7154,7 +7978,7 @@ impl ::std::convert::TryFrom<::std::string::String> for RestoreBackupResponseSta
 ///      }
 ///    },
 ///    "metadata_filter": {
-///      "description": "Requires each key/value to match the chunk's sidecar\nmetadata exactly. Keys absent from the chunk's sidecar fail\nthe filter. Empty/absent map disables this filter.\n",
+///      "description": "Requires each key to match the chunk's sidecar metadata.\nKeys absent from the chunk's sidecar fail the filter, except\nunder `$exists: false` and `$nin`. Empty/absent map disables\nthis filter. All keys, and all operators of one key, AND.\n\nA value is an exact match unless it is an object whose keys\nall start with `$`. That object is an operator object with\nthe operators `$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte`,\n`$in`, `$nin` and `$exists`. Example:\n`{\"at\": {\"$gte\": \"2026-11-03T00:00:00Z\"}, \"severity\": {\"$in\": [3, 4]}}`.\n\nComparison is type strict, with no coercion between numbers\nand strings. A number operand matches numbers only. A string\noperand that parses as RFC3339 matches stored strings that\nparse as RFC3339, as instants, so offsets and fractions\ncompare correctly. Any other string operand compares bytes\nagainst stored strings. `$in` and `$nin` take up to 64\nscalars and match scalar stored values only. `$ne` needs the\nkey to be present. `$eq` and `$ne` accept any JSON value.\n\nAn invalid operator returns 400: an unknown `$` name, an\nobject that mixes `$` keys with other keys, a bool, null,\nlist or object operand to an ordered operator, a non-list\n`$in`, a list over 64 entries, or a non-bool `$exists`. A\nliteral object value whose keys all start with `$` cannot be\nmatched exactly. Requests without operator objects behave as\nbefore. On a sharded index an operator filter needs every data\nnode at filter revision 2. The coordinator discards the rows\nof a node without it.\n",
 ///      "type": "object",
 ///      "additionalProperties": true
 ///    },
@@ -7201,9 +8025,35 @@ pub struct SearchFilter {
     /// results.
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
     pub exclude_external_ids: ::std::vec::Vec<::std::string::String>,
-    /// Requires each key/value to match the chunk's sidecar
-    /// metadata exactly. Keys absent from the chunk's sidecar fail
-    /// the filter. Empty/absent map disables this filter.
+    /// Requires each key to match the chunk's sidecar metadata.
+    /// Keys absent from the chunk's sidecar fail the filter, except
+    /// under `$exists: false` and `$nin`. Empty/absent map disables
+    /// this filter. All keys, and all operators of one key, AND.
+    ///
+    /// A value is an exact match unless it is an object whose keys
+    /// all start with `$`. That object is an operator object with
+    /// the operators `$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte`,
+    /// `$in`, `$nin` and `$exists`. Example:
+    /// `{"at": {"$gte": "2026-11-03T00:00:00Z"}, "severity": {"$in": [3, 4]}}`.
+    ///
+    /// Comparison is type strict, with no coercion between numbers
+    /// and strings. A number operand matches numbers only. A string
+    /// operand that parses as RFC3339 matches stored strings that
+    /// parse as RFC3339, as instants, so offsets and fractions
+    /// compare correctly. Any other string operand compares bytes
+    /// against stored strings. `$in` and `$nin` take up to 64
+    /// scalars and match scalar stored values only. `$ne` needs the
+    /// key to be present. `$eq` and `$ne` accept any JSON value.
+    ///
+    /// An invalid operator returns 400: an unknown `$` name, an
+    /// object that mixes `$` keys with other keys, a bool, null,
+    /// list or object operand to an ordered operator, a non-list
+    /// `$in`, a list over 64 entries, or a non-bool `$exists`. A
+    /// literal object value whose keys all start with `$` cannot be
+    /// matched exactly. Requests without operator objects behave as
+    /// before. On a sharded index an operator filter needs every data
+    /// node at filter revision 2. The coordinator discards the rows
+    /// of a node without it.
     #[serde(default, skip_serializing_if = "::serde_json::Map::is_empty")]
     pub metadata_filter: ::serde_json::Map<::std::string::String, ::serde_json::Value>,
     /// Drops the `metadata` field from every result: the document's
@@ -7265,6 +8115,9 @@ impl ::std::default::Default for SearchFilter {
 ///      "type": "integer",
 ///      "maximum": 1000.0
 ///    },
+///    "context_budget": {
+///      "$ref": "#/definitions/ContextBudget"
+///    },
 ///    "diversity": {
 ///      "description": "Weight of the diverse frontier pick of a walk. Each hop expands\nthe documents with the best path score minus `diversity` times\ntheir largest similarity to the documents it already picked, so\na near-duplicate or a same-template sibling of a picked document\nloses to a distinct one. 0 expands the `fanout` best paths. Needs\n`hops` of 2 or 3.\n",
 ///      "default": 0,
@@ -7289,14 +8142,14 @@ impl ::std::default::Default for SearchFilter {
 ///      "$ref": "#/definitions/SearchFilter"
 ///    },
 ///    "group_by": {
-///      "description": "Collapses results so no more than `max_per_doc` chunks from\nthe same source document appear in the response -- a\ndocument chunked into many pieces can otherwise flood top-k\nwith near-duplicate chunks and crowd out other relevant\ndocuments. Grouped by each result's own `id` (the document's\nclient-provided external ID, shared by every chunk of one\ndocument on every ingest path), not by the internal\n`document_id` in `metadata`. Only `\"document\"` is supported.\nUnset (the default) is dense-only, byte-identical to the\npre-`group_by` behavior. Requires `max_per_doc` to also be\nset. Not currently supported on a sharded index -- returns\n400.\n",
+///      "description": "Collapses results so no more than `max_per_doc` chunks from\nthe same source document appear in the response -- a\ndocument chunked into many pieces can otherwise flood top-k\nwith near-duplicate chunks and crowd out other relevant\ndocuments. Grouped by each result's own `id` (the document's\nclient-provided external ID, shared by every chunk of one\ndocument on every ingest path), not by the internal\n`document_id` in `metadata`. Only `\"document\"` is supported.\nUnset (the default) is dense-only, byte-identical to the\npre-`group_by` behavior. Requires `max_per_doc` to also be\nset. Not currently supported on a sharded index -- returns\n400. With `rerank`, `candidate_k` bounds the rerank pool\non an index with one chunk per document.\n",
 ///      "type": "string",
 ///      "enum": [
 ///        "document"
 ///      ]
 ///    },
 ///    "hops": {
-///      "description": "Length of a related walk; needs `related_to`. 1 (the default) is\nthe direct related search. With 2 or 3 the server expands the\n`fanout` best documents of each hop, ranks each hop by codes only,\nand scores a path as the product of its hop scores, each clamped\nto [0, 1]. Results are the documents reached at hop 2 or later,\nranked by their best path, with `path`, `support` and\n`direct_score` set, and the response sets `exhaustive`. A walk of\n2 hops runs 1 + `fanout` related searches; one of 3 runs\n1 + 2 * `fanout`.\n",
+///      "description": "Length of a related walk; needs `related_to`. 1 (the default) is\nthe direct related search. With 2 or 3 the server expands the\n`fanout` best documents of each hop, ranks each hop by codes only,\nand scores a path as the product of its hop scores, each clamped\nto [0, 1]. Results are the documents reached at hop 2 or later,\nranked by their best path, with `path`, `support` and\n`direct_score` set, and the response sets `exhaustive`. A walk of\n2 hops runs 1 + `fanout` related searches; one of 3 runs\n1 + 2 * `fanout`. On an index too small for the walk to reach `k`\ndocuments, the result is filled with the source's direct related\ndocuments, each with a one-hop `path`.\n",
 ///      "type": "integer",
 ///      "maximum": 3.0,
 ///      "minimum": 1.0
@@ -7317,13 +8170,29 @@ impl ::std::default::Default for SearchFilter {
 ///      "type": "integer",
 ///      "minimum": 1.0
 ///    },
+///    "min_score": {
+///      "description": "Drop results whose `min_score_on` score is below this value, and\nadd `answerable` and `min_score_applied` to the response. Absent\nleaves the response unchanged. The threshold runs on the final\nlist, after rerank and `group_by`, so it never changes which\ncandidates the reranker sees. Needs `min_score_on`. Refused with\n`related_to`. Applies to `/search` and `/search/batch` only; gRPC\nand org search ignore it.\n\nScores are comparable within one embedding model, one index and\none reranker. A cosine threshold tuned on one index does not carry\nto another, and a threshold stays in force after an embedding or\nreranker change, so retune it then.\n",
+///      "type": "number",
+///      "format": "float"
+///    },
+///    "min_score_on": {
+///      "description": "The score `min_score` compares. Required with `min_score`, with\nno default. `rerank_score` needs `rerank: true`; if the reranker\ndid not run (none configured, a failed call, or a vector-only\nquery) the results come back unfiltered and `min_score_applied`\nis false. `score` is refused with `hybrid: true`, because the\nhybrid order is RRF and not the order of `score`.\n",
+///      "type": "string",
+///      "enum": [
+///        "score",
+///        "rerank_score"
+///      ]
+///    },
 ///    "novel_only": {
-///      "description": "Drop walk results that the source's own related list of its 50\nnearest documents already holds, so only documents reached through\nother documents remain. Needs `hops` of 2 or 3.\n",
+///      "description": "Drop walk results that the source's own related list of its 50\nnearest documents already holds, so only documents reached through\nother documents remain. On an index too small to hold `k` documents\npast that list, the list is shortened so that `k` can remain. Needs\n`hops` of 2 or 3.\n",
 ///      "type": "boolean"
 ///    },
 ///    "query": {
 ///      "description": "Text query for semantic search.",
 ///      "type": "string"
+///    },
+///    "recency": {
+///      "$ref": "#/definitions/RecencyBoost"
 ///    },
 ///    "related_to": {
 ///      "description": "The external ID of a stored document. When set, the request is a\nrelated search from that document instead of a query: the server\nsums the vectors it holds for the document's live chunks (stored\nvectors for recent writes, decoded codes for compacted rows),\nnormalises the sum and searches from it. Results hold one entry\nper document and never the source itself, whatever its number of\nchunks. No text is embedded. Must not be combined with `query`,\n`vector`, `hybrid`, `rerank` or `group_by` (400); `k` is at most\n100. `filter` and `ef_search` apply as usual, and `filter` applies\nto every hop of a walk. Unknown or deleted document: 404. Not\nsupported on a sharded index (400). Empty (the default) leaves the\nsearch unchanged. The result cache does not apply.\n",
@@ -7362,6 +8231,8 @@ pub struct SearchRequest {
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub candidate_k: ::std::option::Option<i64>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub context_budget: ::std::option::Option<ContextBudget>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub diversity: ::std::option::Option<f32>,
     /// Per-query HNSW search breadth (candidate list size). 0 (the
     /// default) uses the server default. Clamped to a maximum of
@@ -7385,7 +8256,8 @@ pub struct SearchRequest {
     /// Unset (the default) is dense-only, byte-identical to the
     /// pre-`group_by` behavior. Requires `max_per_doc` to also be
     /// set. Not currently supported on a sharded index -- returns
-    /// 400.
+    /// 400. With `rerank`, `candidate_k` bounds the rerank pool
+    /// on an index with one chunk per document.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub group_by: ::std::option::Option<SearchRequestGroupBy>,
     /// Length of a related walk; needs `related_to`. 1 (the default) is
@@ -7396,7 +8268,9 @@ pub struct SearchRequest {
     /// ranked by their best path, with `path`, `support` and
     /// `direct_score` set, and the response sets `exhaustive`. A walk of
     /// 2 hops runs 1 + `fanout` related searches; one of 3 runs
-    /// 1 + 2 * `fanout`.
+    /// 1 + 2 * `fanout`. On an index too small for the walk to reach `k`
+    /// documents, the result is filled with the source's direct related
+    /// documents, each with a one-hop `path`.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub hops: ::std::option::Option<::std::num::NonZeroU64>,
     /// Fuses the dense (semantic) results with a BM25 lexical
@@ -7417,14 +8291,28 @@ pub struct SearchRequest {
     /// (no effect, no validation) when `group_by` is unset.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub max_per_doc: ::std::option::Option<::std::num::NonZeroU64>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub min_score: ::std::option::Option<f32>,
+    /// The score `min_score` compares. Required with `min_score`, with
+    /// no default. `rerank_score` needs `rerank: true`; if the reranker
+    /// did not run (none configured, a failed call, or a vector-only
+    /// query) the results come back unfiltered and `min_score_applied`
+    /// is false. `score` is refused with `hybrid: true`, because the
+    /// hybrid order is RRF and not the order of `score`.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub min_score_on: ::std::option::Option<SearchRequestMinScoreOn>,
     /// Drop walk results that the source's own related list of its 50
     /// nearest documents already holds, so only documents reached through
-    /// other documents remain. Needs `hops` of 2 or 3.
+    /// other documents remain. On an index too small to hold `k` documents
+    /// past that list, the list is shortened so that `k` can remain. Needs
+    /// `hops` of 2 or 3.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub novel_only: ::std::option::Option<bool>,
     ///Text query for semantic search.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub query: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub recency: ::std::option::Option<RecencyBoost>,
     /// The external ID of a stored document. When set, the request is a
     /// related search from that document instead of a query: the server
     /// sums the vectors it holds for the document's live chunks (stored
@@ -7476,6 +8364,7 @@ impl ::std::default::Default for SearchRequest {
     fn default() -> Self {
         Self {
             candidate_k: Default::default(),
+            context_budget: Default::default(),
             diversity: Default::default(),
             ef_search: Default::default(),
             fanout: Default::default(),
@@ -7485,8 +8374,11 @@ impl ::std::default::Default for SearchRequest {
             hybrid: Default::default(),
             k: defaults::default_u64::<i64, 10>(),
             max_per_doc: Default::default(),
+            min_score: Default::default(),
+            min_score_on: Default::default(),
             novel_only: Default::default(),
             query: Default::default(),
+            recency: Default::default(),
             related_to: Default::default(),
             rerank: Default::default(),
             rerank_k: Default::default(),
@@ -7506,13 +8398,14 @@ impl ::std::default::Default for SearchRequest {
 /// Unset (the default) is dense-only, byte-identical to the
 /// pre-`group_by` behavior. Requires `max_per_doc` to also be
 /// set. Not currently supported on a sharded index -- returns
-/// 400.
+/// 400. With `rerank`, `candidate_k` bounds the rerank pool
+/// on an index with one chunk per document.
 ///
 /// <details><summary>JSON schema</summary>
 ///
 /// ```json
 ///{
-///  "description": "Collapses results so no more than `max_per_doc` chunks from\nthe same source document appear in the response -- a\ndocument chunked into many pieces can otherwise flood top-k\nwith near-duplicate chunks and crowd out other relevant\ndocuments. Grouped by each result's own `id` (the document's\nclient-provided external ID, shared by every chunk of one\ndocument on every ingest path), not by the internal\n`document_id` in `metadata`. Only `\"document\"` is supported.\nUnset (the default) is dense-only, byte-identical to the\npre-`group_by` behavior. Requires `max_per_doc` to also be\nset. Not currently supported on a sharded index -- returns\n400.\n",
+///  "description": "Collapses results so no more than `max_per_doc` chunks from\nthe same source document appear in the response -- a\ndocument chunked into many pieces can otherwise flood top-k\nwith near-duplicate chunks and crowd out other relevant\ndocuments. Grouped by each result's own `id` (the document's\nclient-provided external ID, shared by every chunk of one\ndocument on every ingest path), not by the internal\n`document_id` in `metadata`. Only `\"document\"` is supported.\nUnset (the default) is dense-only, byte-identical to the\npre-`group_by` behavior. Requires `max_per_doc` to also be\nset. Not currently supported on a sharded index -- returns\n400. With `rerank`, `candidate_k` bounds the rerank pool\non an index with one chunk per document.\n",
 ///  "type": "string",
 ///  "enum": [
 ///    "document"
@@ -7579,6 +8472,89 @@ impl ::std::convert::TryFrom<::std::string::String> for SearchRequestGroupBy {
         value.parse()
     }
 }
+/// The score `min_score` compares. Required with `min_score`, with
+/// no default. `rerank_score` needs `rerank: true`; if the reranker
+/// did not run (none configured, a failed call, or a vector-only
+/// query) the results come back unfiltered and `min_score_applied`
+/// is false. `score` is refused with `hybrid: true`, because the
+/// hybrid order is RRF and not the order of `score`.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "The score `min_score` compares. Required with `min_score`, with\nno default. `rerank_score` needs `rerank: true`; if the reranker\ndid not run (none configured, a failed call, or a vector-only\nquery) the results come back unfiltered and `min_score_applied`\nis false. `score` is refused with `hybrid: true`, because the\nhybrid order is RRF and not the order of `score`.\n",
+///  "type": "string",
+///  "enum": [
+///    "score",
+///    "rerank_score"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum SearchRequestMinScoreOn {
+    #[serde(rename = "score")]
+    Score,
+    #[serde(rename = "rerank_score")]
+    RerankScore,
+}
+impl ::std::convert::From<&Self> for SearchRequestMinScoreOn {
+    fn from(value: &SearchRequestMinScoreOn) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for SearchRequestMinScoreOn {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Score => f.write_str("score"),
+            Self::RerankScore => f.write_str("rerank_score"),
+        }
+    }
+}
+impl ::std::str::FromStr for SearchRequestMinScoreOn {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "score" => Ok(Self::Score),
+            "rerank_score" => Ok(Self::RerankScore),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for SearchRequestMinScoreOn {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for SearchRequestMinScoreOn {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for SearchRequestMinScoreOn {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
 ///`SearchResponse`
 ///
 /// <details><summary>JSON schema</summary>
@@ -7587,6 +8563,13 @@ impl ::std::convert::TryFrom<::std::string::String> for SearchRequestGroupBy {
 ///{
 ///  "type": "object",
 ///  "properties": {
+///    "answerable": {
+///      "description": "Set only when the request carries `min_score` and it was applied.\nFalse when no result reached the threshold, so the index holds\nnothing relevant by that measure.\n",
+///      "type": "boolean"
+///    },
+///    "context": {
+///      "$ref": "#/definitions/ContextInfo"
+///    },
 ///    "degraded_shards": {
 ///      "description": "Identifiers of degraded shards, when present.",
 ///      "type": "array",
@@ -7598,12 +8581,20 @@ impl ::std::convert::TryFrom<::std::string::String> for SearchRequestGroupBy {
 ///      "description": "Set by a related walk: true when no path the walk left unexplored\ncan score above its k-th result, so the top k are the best paths\nof the whole walk; false when pruning may have hidden a better\npath.\n",
 ///      "type": "boolean"
 ///    },
+///    "min_score_applied": {
+///      "description": "Set only when the request carries `min_score`. False when\n`min_score_on` is `rerank_score` and the reranker did not run; the\nresults are then unfiltered and `answerable` is absent.\n",
+///      "type": "boolean"
+///    },
 ///    "partial": {
 ///      "description": "Whether one or more shards did not return complete results.",
 ///      "type": "boolean"
 ///    },
+///    "recency_applied": {
+///      "description": "Set to true when the request carried a `recency` boost.",
+///      "type": "boolean"
+///    },
 ///    "rerank_applied": {
-///      "description": "Whether the server applied reranking. May be absent on older servers or when reranking was not requested.",
+///      "description": "Whether the server applied reranking. Absent when reranking was not\nrequested. On a single-node response it is set only for an index with\nits own `reranker_url`: `false` means that reranker failed (or no\nresult had text) and the rows are first-stage. A sharded response always\nsets it when `rerank` was requested.\n",
 ///      "type": "boolean"
 ///    },
 ///    "results": {
@@ -7625,6 +8616,7 @@ impl ::std::convert::TryFrom<::std::string::String> for SearchRequestGroupBy {
 ///      "type": "integer"
 ///    },
 ///    "total": {
+///      "description": "Number of results returned, after any `min_score` threshold.",
 ///      "type": "integer"
 ///    }
 ///  }
@@ -7633,6 +8625,13 @@ impl ::std::convert::TryFrom<::std::string::String> for SearchRequestGroupBy {
 /// </details>
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct SearchResponse {
+    /// Set only when the request carries `min_score` and it was applied.
+    /// False when no result reached the threshold, so the index holds
+    /// nothing relevant by that measure.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub answerable: ::std::option::Option<bool>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub context: ::std::option::Option<ContextInfo>,
     ///Identifiers of degraded shards, when present.
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
     pub degraded_shards: ::std::vec::Vec<::std::string::String>,
@@ -7642,10 +8641,22 @@ pub struct SearchResponse {
     /// path.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub exhaustive: ::std::option::Option<bool>,
+    /// Set only when the request carries `min_score`. False when
+    /// `min_score_on` is `rerank_score` and the reranker did not run; the
+    /// results are then unfiltered and `answerable` is absent.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub min_score_applied: ::std::option::Option<bool>,
     ///Whether one or more shards did not return complete results.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub partial: ::std::option::Option<bool>,
-    ///Whether the server applied reranking. May be absent on older servers or when reranking was not requested.
+    ///Set to true when the request carried a `recency` boost.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub recency_applied: ::std::option::Option<bool>,
+    /// Whether the server applied reranking. Absent when reranking was not
+    /// requested. On a single-node response it is set only for an index with
+    /// its own `reranker_url`: `false` means that reranker failed (or no
+    /// result had text) and the rows are first-stage. A sharded response always
+    /// sets it when `rerank` was requested.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub rerank_applied: ::std::option::Option<bool>,
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
@@ -7659,6 +8670,7 @@ pub struct SearchResponse {
     ///Total shards targeted by a sharded search.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub shards_total: ::std::option::Option<i64>,
+    ///Number of results returned, after any `min_score` threshold.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub total: ::std::option::Option<i64>,
 }
@@ -7670,9 +8682,13 @@ impl ::std::convert::From<&SearchResponse> for SearchResponse {
 impl ::std::default::Default for SearchResponse {
     fn default() -> Self {
         Self {
+            answerable: Default::default(),
+            context: Default::default(),
             degraded_shards: Default::default(),
             exhaustive: Default::default(),
+            min_score_applied: Default::default(),
             partial: Default::default(),
+            recency_applied: Default::default(),
             rerank_applied: Default::default(),
             results: Default::default(),
             shards_ok: Default::default(),
@@ -7690,6 +8706,13 @@ impl ::std::default::Default for SearchResponse {
 ///{
 ///  "type": "object",
 ///  "properties": {
+///    "cite": {
+///      "description": "Set with `context_budget` on a text query; up to 2 sentences of\n`text` that best match the query, in text order. Absent for a\nvector query or when no sentence shares a query term.\n",
+///      "type": "array",
+///      "items": {
+///        "$ref": "#/definitions/Citation"
+///      }
+///    },
 ///    "direct_score": {
 ///      "description": "Set by a related walk; the similarity of this document to the\nsource itself. A path score well above it marks a relation that a\ndirect related search would rank low.\n",
 ///      "type": "number",
@@ -7731,7 +8754,7 @@ impl ::std::default::Default for SearchResponse {
 ///      "additionalProperties": {}
 ///    },
 ///    "path": {
-///      "description": "Set by a related walk (`hops` of 2 or 3): the best path from the\nsource to this document, the source left out. `score` is then the\nproduct of the path's hop scores.\n",
+///      "description": "Set by a related walk (`hops` of 2 or 3): the best path from the\nsource to this document, the source left out. `score` is then the\nproduct of the path's hop scores. A path of one hop marks a direct\nrelated document that fills a walk on a small index.\n",
 ///      "type": "array",
 ///      "items": {
 ///        "$ref": "#/definitions/RelatedHop"
@@ -7753,6 +8776,10 @@ impl ::std::default::Default for SearchResponse {
 ///    },
 ///    "text": {
 ///      "type": "string"
+///    },
+///    "tokens": {
+///      "description": "Set with `context_budget`; the token count of `text`, counted as `context.token_count_source` says.",
+///      "type": "integer"
 ///    }
 ///  }
 ///}
@@ -7760,6 +8787,11 @@ impl ::std::default::Default for SearchResponse {
 /// </details>
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct SearchResult {
+    /// Set with `context_budget` on a text query; up to 2 sentences of
+    /// `text` that best match the query, in text order. Absent for a
+    /// vector query or when no sentence shares a query term.
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub cite: ::std::vec::Vec<Citation>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub direct_score: ::std::option::Option<f32>,
     /// Document identifier. Returns the client-provided external ID
@@ -7771,7 +8803,8 @@ pub struct SearchResult {
     pub metadata: ::std::option::Option<SearchResultMetadata>,
     /// Set by a related walk (`hops` of 2 or 3): the best path from the
     /// source to this document, the source left out. `score` is then the
-    /// product of the path's hop scores.
+    /// product of the path's hop scores. A path of one hop marks a direct
+    /// related document that fills a walk on a small index.
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
     pub path: ::std::vec::Vec<RelatedHop>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
@@ -7783,6 +8816,9 @@ pub struct SearchResult {
     pub support: ::std::option::Option<i64>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub text: ::std::option::Option<::std::string::String>,
+    ///Set with `context_budget`; the token count of `text`, counted as `context.token_count_source` says.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub tokens: ::std::option::Option<i64>,
 }
 impl ::std::convert::From<&SearchResult> for SearchResult {
     fn from(value: &SearchResult) -> Self {
@@ -7792,6 +8828,7 @@ impl ::std::convert::From<&SearchResult> for SearchResult {
 impl ::std::default::Default for SearchResult {
     fn default() -> Self {
         Self {
+            cite: Default::default(),
             direct_score: Default::default(),
             id: Default::default(),
             metadata: Default::default(),
@@ -7800,6 +8837,7 @@ impl ::std::default::Default for SearchResult {
             score: Default::default(),
             support: Default::default(),
             text: Default::default(),
+            tokens: Default::default(),
         }
     }
 }
@@ -8909,6 +9947,27 @@ impl ::std::default::Default for TenantResponse {
 ///      "description": "When true, enables approximate-only PQ-mode search: the exact\nrerank step is skipped (TwoLevelSearcher.RerankRatio = 0).\nRecall drops ~1-2%; latency drops 10-50x on the rerank-bound\npath. No-op for non-PQ compression modes. Change propagates to\na loaded LiveIndex immediately — no restart required.\n",
 ///      "type": "boolean"
 ///    },
+///    "chunker_api_key_env": {
+///      "description": "ENV VAR NAME holding the chunker bearer key. Same rules as `reranker_api_key_env`. Requires `chunker_url`.",
+///      "type": "string",
+///      "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
+///    },
+///    "chunker_max_chunks": {
+///      "description": "Largest number of chunks one document may yield. More is an error. 0 means 2000. Requires `chunker_url`.",
+///      "type": "integer",
+///      "maximum": 100000.0,
+///      "minimum": 0.0
+///    },
+///    "chunker_timeout_ms": {
+///      "description": "Total timeout of one chunker call in milliseconds. 0 means 10000. Requires `chunker_url`.",
+///      "type": "integer",
+///      "maximum": 120000.0,
+///      "minimum": 0.0
+///    },
+///    "chunker_url": {
+///      "description": "Per-index external chunker. When set, ingest posts each document\nto this URL instead of using the in-process chunker (wire\ncontract: `ExternalChunkerRequest`, `ExternalChunkerResponse`).\nSame URL rules as `reranker_url`. `chunk_size` and\n`chunk_overlap` are sent as hints. A failed call fails the whole\ningest request with `502`; the server never falls back to the\nin-process chunker. Set to an empty string to clear the whole\nchunker group. Empty (the default) keeps the in-process chunker. Not replicated by `--raft`: set it on every node.\n",
+///      "type": "string"
+///    },
 ///    "compression": {
 ///      "description": "Advisory compression preference for the next compaction. Updating\nthis field does NOT migrate existing on-disk data — it only sets\nthe mode that LiveIndex.Compact will use the next time it runs.\nTo migrate existing data immediately, run `graphann recompact`\noffline or trigger a manual compaction.\n",
 ///      "type": "string",
@@ -8956,6 +10015,19 @@ impl ::std::default::Default for TenantResponse {
 ///    "name": {
 ///      "description": "New index name.",
 ///      "type": "string"
+///    },
+///    "reranker_api_key_env": {
+///      "description": "ENV VAR NAME holding the reranker bearer key, sent as\n`Authorization: Bearer <value>`. Never send the key itself. The\nsame name rules and `--embedding-key-env-allowlist` policy as\n`embedding_api_key_env` apply. Requires `reranker_url`. A named\nvariable that is empty at search time counts as a rerank failure.\n",
+///      "type": "string",
+///      "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
+///    },
+///    "reranker_model": {
+///      "description": "Model name sent in the reranker request body. Requires `reranker_url`. At most 256 bytes.",
+///      "type": "string"
+///    },
+///    "reranker_url": {
+///      "description": "Per-index cross-encoder reranker, a llama.cpp-compatible\n`/v1/rerank` endpoint. When set, searches on this index with\n`rerank=true` use it instead of the server-wide `--reranker-url`.\nMust be an `http` or `https` URL with a host, at most 2048 bytes.\nThe URL is operator-provided and is not restricted to public\naddresses. Logs show it without credentials, query or fragment.\nSet to an empty string to clear the whole\nreranker group. Empty (the default) uses the server-wide reranker. Setting any of these\nfields needs the admin role.\n",
+///      "type": "string"
 ///    }
 ///  }
 ///}
@@ -8970,6 +10042,25 @@ pub struct UpdateIndexRequest {
     /// a loaded LiveIndex immediately — no restart required.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub approximate: ::std::option::Option<bool>,
+    ///ENV VAR NAME holding the chunker bearer key. Same rules as `reranker_api_key_env`. Requires `chunker_url`.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub chunker_api_key_env: ::std::option::Option<UpdateIndexRequestChunkerApiKeyEnv>,
+    ///Largest number of chunks one document may yield. More is an error. 0 means 2000. Requires `chunker_url`.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub chunker_max_chunks: ::std::option::Option<i64>,
+    ///Total timeout of one chunker call in milliseconds. 0 means 10000. Requires `chunker_url`.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub chunker_timeout_ms: ::std::option::Option<i64>,
+    /// Per-index external chunker. When set, ingest posts each document
+    /// to this URL instead of using the in-process chunker (wire
+    /// contract: `ExternalChunkerRequest`, `ExternalChunkerResponse`).
+    /// Same URL rules as `reranker_url`. `chunk_size` and
+    /// `chunk_overlap` are sent as hints. A failed call fails the whole
+    /// ingest request with `502`; the server never falls back to the
+    /// in-process chunker. Set to an empty string to clear the whole
+    /// chunker group. Empty (the default) keeps the in-process chunker. Not replicated by `--raft`: set it on every node.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub chunker_url: ::std::option::Option<::std::string::String>,
     /// Advisory compression preference for the next compaction. Updating
     /// this field does NOT migrate existing on-disk data — it only sets
     /// the mode that LiveIndex.Compact will use the next time it runs.
@@ -9009,6 +10100,27 @@ pub struct UpdateIndexRequest {
     ///New index name.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub name: ::std::option::Option<::std::string::String>,
+    /// ENV VAR NAME holding the reranker bearer key, sent as
+    /// `Authorization: Bearer <value>`. Never send the key itself. The
+    /// same name rules and `--embedding-key-env-allowlist` policy as
+    /// `embedding_api_key_env` apply. Requires `reranker_url`. A named
+    /// variable that is empty at search time counts as a rerank failure.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub reranker_api_key_env: ::std::option::Option<UpdateIndexRequestRerankerApiKeyEnv>,
+    ///Model name sent in the reranker request body. Requires `reranker_url`. At most 256 bytes.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub reranker_model: ::std::option::Option<::std::string::String>,
+    /// Per-index cross-encoder reranker, a llama.cpp-compatible
+    /// `/v1/rerank` endpoint. When set, searches on this index with
+    /// `rerank=true` use it instead of the server-wide `--reranker-url`.
+    /// Must be an `http` or `https` URL with a host, at most 2048 bytes.
+    /// The URL is operator-provided and is not restricted to public
+    /// addresses. Logs show it without credentials, query or fragment.
+    /// Set to an empty string to clear the whole
+    /// reranker group. Empty (the default) uses the server-wide reranker. Setting any of these
+    /// fields needs the admin role.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub reranker_url: ::std::option::Option<::std::string::String>,
 }
 impl ::std::convert::From<&UpdateIndexRequest> for UpdateIndexRequest {
     fn from(value: &UpdateIndexRequest) -> Self {
@@ -9019,6 +10131,10 @@ impl ::std::default::Default for UpdateIndexRequest {
     fn default() -> Self {
         Self {
             approximate: Default::default(),
+            chunker_api_key_env: Default::default(),
+            chunker_max_chunks: Default::default(),
+            chunker_timeout_ms: Default::default(),
+            chunker_url: Default::default(),
             compression: Default::default(),
             description: Default::default(),
             embedding_api_key_env: Default::default(),
@@ -9027,7 +10143,90 @@ impl ::std::default::Default for UpdateIndexRequest {
             embedding_endpoint: Default::default(),
             embedding_model: Default::default(),
             name: Default::default(),
+            reranker_api_key_env: Default::default(),
+            reranker_model: Default::default(),
+            reranker_url: Default::default(),
         }
+    }
+}
+///ENV VAR NAME holding the chunker bearer key. Same rules as `reranker_api_key_env`. Requires `chunker_url`.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "ENV VAR NAME holding the chunker bearer key. Same rules as `reranker_api_key_env`. Requires `chunker_url`.",
+///  "type": "string",
+///  "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
+///}
+/// ```
+/// </details>
+#[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[serde(transparent)]
+pub struct UpdateIndexRequestChunkerApiKeyEnv(::std::string::String);
+impl ::std::ops::Deref for UpdateIndexRequestChunkerApiKeyEnv {
+    type Target = ::std::string::String;
+    fn deref(&self) -> &::std::string::String {
+        &self.0
+    }
+}
+impl ::std::convert::From<UpdateIndexRequestChunkerApiKeyEnv> for ::std::string::String {
+    fn from(value: UpdateIndexRequestChunkerApiKeyEnv) -> Self {
+        value.0
+    }
+}
+impl ::std::convert::From<&UpdateIndexRequestChunkerApiKeyEnv>
+    for UpdateIndexRequestChunkerApiKeyEnv
+{
+    fn from(value: &UpdateIndexRequestChunkerApiKeyEnv) -> Self {
+        value.clone()
+    }
+}
+impl ::std::str::FromStr for UpdateIndexRequestChunkerApiKeyEnv {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        static PATTERN: ::std::sync::LazyLock<::regress::Regex> =
+            ::std::sync::LazyLock::new(|| {
+                ::regress::Regex::new("^[A-Z_][A-Z0-9_]{0,127}$").unwrap()
+            });
+        if PATTERN.find(value).is_none() {
+            return Err("doesn't match pattern \"^[A-Z_][A-Z0-9_]{0,127}$\"".into());
+        }
+        Ok(Self(value.to_string()))
+    }
+}
+impl ::std::convert::TryFrom<&str> for UpdateIndexRequestChunkerApiKeyEnv {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for UpdateIndexRequestChunkerApiKeyEnv {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for UpdateIndexRequestChunkerApiKeyEnv {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for UpdateIndexRequestChunkerApiKeyEnv {
+    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    where
+        D: ::serde::Deserializer<'de>,
+    {
+        ::std::string::String::deserialize(deserializer)?
+            .parse()
+            .map_err(|e: self::error::ConversionError| {
+                <D::Error as ::serde::de::Error>::custom(e.to_string())
+            })
     }
 }
 /// Advisory compression preference for the next compaction. Updating
@@ -9364,6 +10563,90 @@ impl ::std::convert::TryFrom<::std::string::String> for UpdateIndexRequestEmbedd
     }
 }
 impl<'de> ::serde::Deserialize<'de> for UpdateIndexRequestEmbeddingModel {
+    fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
+    where
+        D: ::serde::Deserializer<'de>,
+    {
+        ::std::string::String::deserialize(deserializer)?
+            .parse()
+            .map_err(|e: self::error::ConversionError| {
+                <D::Error as ::serde::de::Error>::custom(e.to_string())
+            })
+    }
+}
+/// ENV VAR NAME holding the reranker bearer key, sent as
+/// `Authorization: Bearer <value>`. Never send the key itself. The
+/// same name rules and `--embedding-key-env-allowlist` policy as
+/// `embedding_api_key_env` apply. Requires `reranker_url`. A named
+/// variable that is empty at search time counts as a rerank failure.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "ENV VAR NAME holding the reranker bearer key, sent as\n`Authorization: Bearer <value>`. Never send the key itself. The\nsame name rules and `--embedding-key-env-allowlist` policy as\n`embedding_api_key_env` apply. Requires `reranker_url`. A named\nvariable that is empty at search time counts as a rerank failure.\n",
+///  "type": "string",
+///  "pattern": "^[A-Z_][A-Z0-9_]{0,127}$"
+///}
+/// ```
+/// </details>
+#[derive(::serde::Serialize, Clone, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[serde(transparent)]
+pub struct UpdateIndexRequestRerankerApiKeyEnv(::std::string::String);
+impl ::std::ops::Deref for UpdateIndexRequestRerankerApiKeyEnv {
+    type Target = ::std::string::String;
+    fn deref(&self) -> &::std::string::String {
+        &self.0
+    }
+}
+impl ::std::convert::From<UpdateIndexRequestRerankerApiKeyEnv> for ::std::string::String {
+    fn from(value: UpdateIndexRequestRerankerApiKeyEnv) -> Self {
+        value.0
+    }
+}
+impl ::std::convert::From<&UpdateIndexRequestRerankerApiKeyEnv>
+    for UpdateIndexRequestRerankerApiKeyEnv
+{
+    fn from(value: &UpdateIndexRequestRerankerApiKeyEnv) -> Self {
+        value.clone()
+    }
+}
+impl ::std::str::FromStr for UpdateIndexRequestRerankerApiKeyEnv {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        static PATTERN: ::std::sync::LazyLock<::regress::Regex> =
+            ::std::sync::LazyLock::new(|| {
+                ::regress::Regex::new("^[A-Z_][A-Z0-9_]{0,127}$").unwrap()
+            });
+        if PATTERN.find(value).is_none() {
+            return Err("doesn't match pattern \"^[A-Z_][A-Z0-9_]{0,127}$\"".into());
+        }
+        Ok(Self(value.to_string()))
+    }
+}
+impl ::std::convert::TryFrom<&str> for UpdateIndexRequestRerankerApiKeyEnv {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for UpdateIndexRequestRerankerApiKeyEnv {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for UpdateIndexRequestRerankerApiKeyEnv {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl<'de> ::serde::Deserialize<'de> for UpdateIndexRequestRerankerApiKeyEnv {
     fn deserialize<D>(deserializer: D) -> ::std::result::Result<Self, D::Error>
     where
         D: ::serde::Deserializer<'de>,

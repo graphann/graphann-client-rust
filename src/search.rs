@@ -41,6 +41,9 @@ impl Client {
     /// server share work across the batch. Results come back in request
     /// order.
     ///
+    /// `recency` is refused in a batch: the server answers 400 for the whole
+    /// batch. When an entry has `error` set, its `results` is null or absent.
+    ///
     /// Deliberately **not** cached or coalesced: a batch is keyed by its
     /// whole query set, so hit rates collapse while the cache entries stay
     /// large. Use [`Client::search`] when you want the cache.

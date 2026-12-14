@@ -6,7 +6,7 @@
 //!
 //! 1. re-exports the generated types as the crate's public surface, and
 //! 2. keeps the small number of SDK-only types that have no server-side
-//!    counterpart (see [`VersionInfo`], [`ListJobsFilter`], [`ListAllBackupsOptions`], [`ListDocumentsOptions`], [`JsonValue`]).
+//!    counterpart (see [`VersionInfo`], [`ListJobsFilter`], [`ListAllBackupsOptions`], [`CleanupOrphansOptions`], [`ListDocumentsOptions`], [`JsonValue`]).
 //!
 //! Do not add wire types here. Add them to `api/openapi/spec.yaml` and run
 //! `cargo run -p graphann-codegen`.
@@ -33,18 +33,20 @@ pub use crate::generated::{
     ApiKeyStatusTenantRow, BackupChunkInfo, BackupManifest, BackupMeta, BackupScheduleStatus,
     BackupSummary, BatchSearchRequest, BatchSearchResponse, BatchSearchResult,
     BulkDeleteByExternalIDsRequest, BulkDeleteByExternalIDsResponse, BulkDeleteDocumentsRequest,
-    BulkDeleteDocumentsResponse, ChunkResponse, ClearPendingResponse, ClearPendingResponseStatus,
-    ClearResponse, ClearResponseStatus, ClusterHealthResponse, ClusterHealthResponseStatus,
-    ClusterNodeView, ClusterNodeViewState, ClusterShardView, CompactAllResponse, CompactAllSkipped,
-    CompactResponse, CompactResponseStatus, Compression, CreateApiKeyRequest,
+    BulkDeleteDocumentsResponse, ChunkResponse, Citation, CleanupStaleFiles, ClearPendingResponse,
+    ClearPendingResponseStatus, ClearResponse, ClearResponseStatus, ClusterHealthResponse,
+    ClusterHealthResponseStatus, ClusterNodeView, ClusterNodeViewState, ClusterShardView,
+    CompactAllResponse, CompactAllSkipped, CompactResponse, CompactResponseStatus, Compression,
+    ContextBudget, ContextInfo, ContextInfoTokenCountSource, CreateApiKeyRequest,
     CreateApiKeyRequestRole, CreateApiKeyResponse, CreateBackupResponse, CreateIndexRequest,
     CreateTenantRequest, DeleteBackupResponse, DeleteBackupResponseStatus, DeleteChunksRequest,
     DeleteChunksResponse, DeleteDocumentResponse, DeleteTenantResponse, Document,
     EmbedSpaceAdminResponse, EmbedSpaceAdminResponsePolicy, EmbedSpaceIndexRow,
-    EmbedSpaceIndexRowState, FlushIndexResponse, GcResponse, GetDocumentChunk, GetDocumentResponse,
-    HealthResponse, HealthResponseStatus, ImportDocumentsRequest, ImportDocumentsResponse,
-    ImportDocumentsResponseStatus, IndexInfo, IndexInfoStatus, IndexStatusResponse,
-    IndexStatusResponseEmbedSpacePolicy, IndexStatusResponseEmbedSpaceState,
+    EmbedSpaceIndexRowState, ExternalChunkerRequest, ExternalChunkerResponse,
+    ExternalChunkerResponseChunksItem, FlushIndexResponse, GcResponse, GetDocumentChunk,
+    GetDocumentResponse, HealthResponse, HealthResponseStatus, ImportDocumentsRequest,
+    ImportDocumentsResponse, ImportDocumentsResponseStatus, IndexInfo, IndexInfoStatus,
+    IndexStatusResponse, IndexStatusResponseEmbedSpacePolicy, IndexStatusResponseEmbedSpaceState,
     IndexStatusResponseStatus, Job, JobKind, JobListResponse, JobProgress, JobStatus,
     LicenseAuditEvent, LicenseEntitlements, LicenseStatus, LicenseStatusState, ListApiKeysResponse,
     ListBackupsResponse, ListClusterNodesResponse, ListClusterShardsResponse, ListDocumentEntry,
@@ -52,9 +54,10 @@ pub use crate::generated::{
     LlmSettings, LlmSettingsPatch, LlmSettingsPatchProvider, LlmSettingsProvider,
     MultiSearchRequest, MultiSearchResponse, MultiSearchResult, OrgIndexListResponse,
     PendingStatusResponse, ProcessPendingResponse, ReadyResponse, ReadyResponseStatus,
-    RebuildGraphResponse, RelatedHop, RestoreBackupRequest, RestoreBackupResponse,
-    RestoreBackupResponseStatus, SearchFilter, SearchRequest, SearchRequestGroupBy, SearchResponse,
-    SearchResult, SearchResultMetadata, SharedIndexListResponse, SwitchEmbeddingModelRequest,
+    RebuildGraphResponse, RecencyBoost, RelatedHop, RestoreBackupRequest, RestoreBackupResponse,
+    RestoreBackupResponseStatus, SearchFilter, SearchRequest, SearchRequestGroupBy,
+    SearchRequestMinScoreOn, SearchResponse, SearchResult, SearchResultMetadata,
+    SharedIndexListResponse, SwitchEmbeddingModelRequest,
     SwitchEmbeddingModelRequestEmbeddingBackend, SwitchEmbeddingModelRequestModel,
     SwitchEmbeddingModelResponse, SwitchEmbeddingModelResponseStatus, SyncDocumentInput,
     SyncDocumentsRequest, SyncDocumentsRequestSourceType, SyncDocumentsRequestUserId,
@@ -64,6 +67,35 @@ pub use crate::generated::{
     UpdateIndexRequestEmbeddingModel, UpdateTenantQuotaRequest, UpsertResourceRequest,
     UpsertResourceResponse, UpsertResourceResponseOperation,
 };
+
+// ---------------------------------------------------------------------
+// Hand-written `Default`: the generated struct has a required `name`, so
+// typify emits none. Build with `..Default::default()` so that a field the
+// server adds later does not break the literal.
+// ---------------------------------------------------------------------
+
+// The struct is generated, so the derive cannot go on it.
+#[allow(clippy::derivable_impls)]
+impl Default for CreateIndexRequest {
+    fn default() -> Self {
+        Self {
+            name: String::new(),
+            approximate: None,
+            chunk_overlap: None,
+            chunk_size: None,
+            chunker_api_key_env: None,
+            chunker_max_chunks: None,
+            chunker_timeout_ms: None,
+            chunker_url: None,
+            compression: None,
+            description: None,
+            id: None,
+            reranker_api_key_env: None,
+            reranker_model: None,
+            reranker_url: None,
+        }
+    }
+}
 
 // ---------------------------------------------------------------------
 // Legacy aliases — pre-generation names kept for source compatibility.
@@ -160,6 +192,21 @@ pub struct ListDocumentsOptions {
     pub prefix: Option<String>,
     /// Page size. The server defaults it to 100 and caps it at 1000.
     pub limit: Option<u32>,
+}
+
+/// Query options for [`crate::Client::cleanup_orphans_with_options`].
+///
+/// Serialised into the query string, not a request body.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct CleanupOrphansOptions {
+    /// Minimum age before an orphan is eligible; zero uses the server default (1h).
+    pub min_age: std::time::Duration,
+    /// Report what would be removed without touching disk.
+    pub dry_run: bool,
+    /// Switch the stale `.part` / temporary file sweep on or off for this
+    /// call. `None` leaves it to the server, which runs the sweep unless
+    /// `GRAPHANN_SWEEP_STALE_FILES` turns it off.
+    pub stale_files: Option<bool>,
 }
 
 /// Query options for [`crate::Client::list_all_backups`].

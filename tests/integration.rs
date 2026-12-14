@@ -86,12 +86,7 @@ async fn create_index_round_trip() {
     let idx = client
         .create_index(CreateIndexRequest {
             name: "demo".into(),
-            approximate: None,
-            compression: None,
-            description: None,
-            id: None,
-            chunk_size: None,
-            chunk_overlap: None,
+            ..Default::default()
         })
         .await
         .unwrap();
@@ -666,10 +661,7 @@ async fn create_index_with_compression_and_approximate() {
             name: "pq-index".into(),
             compression: Some(Compression::Pq),
             approximate: Some(true),
-            description: None,
-            id: None,
-            chunk_size: None,
-            chunk_overlap: None,
+            ..Default::default()
         })
         .await
         .unwrap();
@@ -1156,12 +1148,7 @@ async fn compress_requests_opt_in_skips_small_bodies() {
     client
         .create_index(CreateIndexRequest {
             name: "tiny".into(),
-            approximate: None,
-            compression: None,
-            description: None,
-            id: None,
-            chunk_size: None,
-            chunk_overlap: None,
+            ..Default::default()
         })
         .await
         .expect("small body must skip gzip even when opt-in is set");

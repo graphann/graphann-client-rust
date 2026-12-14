@@ -62,13 +62,10 @@ let tenant = client
 // Index. `Compression`: X (uncompressed, wire "") | Scalar | Binary | Pq | Recompute.
 let index = client
     .create_index(CreateIndexRequest {
-        id: None,
         name: "docs".into(),
-        description: None,
         compression: Some(Compression::Pq),
         approximate: Some(true),
-        chunk_size: None,
-        chunk_overlap: None,
+        ..Default::default()
     })
     .await?;
 let index_id = index.id.unwrap_or_default();
@@ -206,6 +203,73 @@ Sharded (cluster) responses additionally populate `partial`,
 `shards_total`, `shards_ok`, and `degraded_shards`; all are `None` on
 single-node / single-shard deployments. Note: rerank / candidate_k /
 rerank_k are not applied on the sharded path.
+
+## Search: context budget, min_score, recency, citations
+
+Answer-grounding options (each sent only when set):
+
+- `context_budget` returns the passages of the `k`-result pool that fit a token budget (1 to 32768), with exact duplicates dropped. Each kept result gains `tokens` and, for a text query, `cite` (up to 2 best-matching sentences with UTF-8 byte offsets). The response gains `context`. The server returns 400 with `filter.omit_text`, `group_by`, `related_to`, or on a sharded index.
+- `min_score` drops results below a score; `min_score_on` (`score` or `rerank_score`) is required with it. The response gains `answerable` (false when nothing reached the threshold) and `min_score_applied` (false when `rerank_score` was asked but the reranker did not run, so results are unfiltered). `score` is refused with `hybrid`; both are refused with `related_to`.
+- `recency` boosts fresh documents: `weight * 2^(-age/half_life)` is added to the score, where `age` comes from an RFC3339 string in the sidecar `field`. The response sets `recency_applied`. The server returns 400 on a sharded index, in related mode and in a batch.
+
+Limits: `context_budget.tokens` must be 1 to 32768. A request with `context_budget` or `recency` skips the server's result cache. The `tokens` counts come from the server's tokenizer (`context.token_count_source` says which), not from your model, so leave headroom.
+
+Compatibility: an older server returns 400 for an option it does not know, because it decodes requests with `DisallowUnknownFields`. The SDKs do not send unset options. The options below need server v4.151.81 or later, the first tag that contains `bb69c00c`.
+
+```rust
+use std::num::NonZeroU64;
+use graphann::{ContextBudget, RecencyBoost, SearchRequest, SearchRequestMinScoreOn};
+
+# async fn run(client: graphann::Client, index_id: &str) -> Result<(), graphann::Error> {
+let resp = client
+    .search(index_id, SearchRequest {
+        query: Some("refund policy".into()),
+        k: 20,
+        context_budget: Some(ContextBudget { tokens: NonZeroU64::new(2000).unwrap() }),
+        min_score: Some(0.35),
+        min_score_on: Some(SearchRequestMinScoreOn::Score),
+        recency: Some(RecencyBoost {
+            field: "published_at".into(),
+            half_life: "720h".into(),
+            weight: 0.05,
+        }),
+        ..Default::default()
+    })
+    .await?;
+if resp.answerable == Some(false) {
+    // nothing relevant by this measure: do not answer from this index
+}
+for hit in &resp.results {
+    for c in &hit.cite {
+        println!("{:?} {:?} {} [{}, {})", hit.id, hit.tokens, c.text, c.start, c.end);
+    }
+}
+# Ok(()) }
+```
+
+### Per-index chunker and reranker
+
+Set them on `CreateIndexRequest` at create, or change them with `UpdateIndexRequest`. Setting `chunker_url` or `reranker_url` to `""` clears that whole group. `*_api_key_env` is the NAME of an environment variable on the server, never the key. `chunker_timeout_ms` (milliseconds, 0 = 10000, max 120000) and `chunker_max_chunks` (0 = 2000, max 100000) bound one chunker call. Index create is admin-only, and changing these fields on update needs the admin role. Operators should set the server flag `--embedding-key-env-allowlist` to limit which env vars a caller can name. A chunker endpoint built from the exported `ExternalChunkerRequest` and `ExternalChunkerResponse` types must authenticate the server's key and must not trust the request body.
+
+```rust
+use graphann::CreateIndexRequest;
+
+# async fn run(client: graphann::Client) -> Result<(), graphann::Error> {
+let index = client
+    .create_index(CreateIndexRequest {
+        name: "docs".into(),
+        chunker_url: Some("https://chunker.internal/split".into()),
+        chunker_api_key_env: Some("CHUNKER_KEY".parse().unwrap()), // env var NAME on the server
+        chunker_timeout_ms: Some(5000),
+        ..Default::default()
+    })
+    .await?;
+# Ok(()) }
+```
+
+### Orphan sweep: stale files
+
+The orphan sweep also removes stale `.part` and `.tmp.<digits>` files that are at least 24 h old. The server default is on; pass `stale_files=false` to skip it. Call `cleanup_orphans_with_options` with `stale_files: Some(false)` to skip it. The result `stale_files` has `removed`, `freed_bytes`, `failed`, `protected` and `error`.
 
 ## Bulk ingest: defer_save / bulk + flush_index
 

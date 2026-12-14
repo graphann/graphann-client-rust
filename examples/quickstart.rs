@@ -61,10 +61,7 @@ async fn main() -> Result<(), Error> {
             id: Some("i_quickstart".into()),
             name: "quickstart-index".into(),
             description: Some("Demo index".into()),
-            approximate: None,
-            compression: None,
-            chunk_size: None,
-            chunk_overlap: None,
+            ..Default::default()
         })
         .await?;
     // Every response field is optional in the spec, so pin the id once and

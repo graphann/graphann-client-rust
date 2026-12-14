@@ -11,10 +11,10 @@ use crate::pagination::{Page, PageStream};
 use crate::types::{
     AddDocumentsRequest, AddDocumentsResponse, AdminGcResponse, BulkDeleteByExternalIDsResponse,
     BulkDeleteByExternalIdsRequest, BulkDeleteDocumentsRequest, BulkDeleteResponse, Chunk,
-    CleanupOrphansResponse, ClearPendingResponse, DeleteChunksRequest, DeleteChunksResponse,
-    DeleteDocumentResponse, DocumentEntry, GCResponse, GetDocumentResponse, ImportDocumentsRequest,
-    ImportDocumentsResponse, ListDocumentsOptions, ListDocumentsPage, PendingStatus,
-    ProcessPendingResponse,
+    CleanupOrphansOptions, CleanupOrphansResponse, ClearPendingResponse, DeleteChunksRequest,
+    DeleteChunksResponse, DeleteDocumentResponse, DocumentEntry, GCResponse, GetDocumentResponse,
+    ImportDocumentsRequest, ImportDocumentsResponse, ListDocumentsOptions, ListDocumentsPage,
+    PendingStatus, ProcessPendingResponse,
 };
 
 impl Client {
@@ -267,14 +267,32 @@ impl Client {
         min_age: Duration,
         dry_run: bool,
     ) -> Result<CleanupOrphansResponse, Error> {
+        self.cleanup_orphans_with_options(CleanupOrphansOptions {
+            min_age,
+            dry_run,
+            stale_files: None,
+        })
+        .await
+    }
+
+    /// [`Client::cleanup_orphans`] with the `stale_files` switch. When the
+    /// stale-file sweep runs, the response carries `stale_files`.
+    pub async fn cleanup_orphans_with_options(
+        &self,
+        opts: CleanupOrphansOptions,
+    ) -> Result<CleanupOrphansResponse, Error> {
         let mut path = String::from("v1/admin/cleanup-orphans");
         let mut sep = '?';
-        if !min_age.is_zero() {
-            path.push_str(&format!("{sep}min_age={}", format_duration(min_age)));
+        if !opts.min_age.is_zero() {
+            path.push_str(&format!("{sep}min_age={}", format_duration(opts.min_age)));
             sep = '&';
         }
-        if dry_run {
+        if opts.dry_run {
             path.push_str(&format!("{sep}dry_run=true"));
+            sep = '&';
+        }
+        if let Some(stale) = opts.stale_files {
+            path.push_str(&format!("{sep}stale_files={stale}"));
         }
         self.request_json(Method::POST, &path, Some(&json!({})))
             .await

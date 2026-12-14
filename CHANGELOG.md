@@ -4,6 +4,31 @@ All notable changes to the `graphann` Rust SDK are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.13.0] - 2026-12-14
+
+### Added
+
+- Search request fields `SearchRequest::context_budget`, `min_score`, `min_score_on` and `recency`. Each is sent only when set.
+- Search response fields `SearchResponse::answerable`, `min_score_applied`, `recency_applied` and `context`; `SearchResult::tokens` and `cite`.
+- `BatchSearchResult::answerable`, `min_score_applied` and `context` in a batch search.
+- `Index`, `CreateIndexRequest` and `UpdateIndexRequest` gain `chunker_url`, `chunker_api_key_env`, `chunker_max_chunks`, `chunker_timeout_ms` (milliseconds), `reranker_url`, `reranker_api_key_env` and `reranker_model`. The reranker and chunker are per-index services the server calls.
+- `Client::cleanup_orphans_with_options` with `CleanupOrphansOptions::stale_files` sends `stale_files`; `CleanupOrphansResponse::stale_files` carries the sweep result. `cleanup_orphans` is unchanged.
+- `ExternalChunkerRequest` and `ExternalChunkerResponse` describe the webhook that the server calls on an index with `chunker_url`. Use them to implement a chunker endpoint.
+- `impl Default for CreateIndexRequest`.
+- `metadata_filter` accepts operator objects (`$eq`, `$ne`, `$gt`, `$gte`, `$lt`, `$lte`, `$in`, `$nin`, `$exists`).
+
+### Changed
+
+- Fully spelled-out struct literals of `CreateIndexRequest`, `SearchRequest` and `UpdateIndexRequest` stop compiling, because each gained optional fields. Migrate with `..Default::default()`. `SearchRequest` and `UpdateIndexRequest` already had `Default`; `CreateIndexRequest` now has it too (empty `name`, every optional field `None`), so a later field addition does not break such a literal.
+
+### Known issue
+
+- A batch search where one query fails returns `"results": null` for that entry. The Rust client then fails to decode the whole batch response. This is present since v0.12.0. The Go and Python SDKs are unaffected. A server fix is tracked separately.
+
+### Notes
+
+- The vendored spec comes from server commit `bb69c00c`. The server answers 502 `bad_gateway` for a failed external chunker and 429 `rate_limited` with `Retry-After` for a cluster search over its rate limit.
+
 ## [0.12.0] - 2026-11-06
 
 ### Added
