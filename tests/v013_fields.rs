@@ -369,3 +369,170 @@ fn create_index_request_default_sets_only_the_name() {
     .unwrap();
     assert_eq!(wire, json!({"name": "n"}));
 }
+
+mod validation {
+    use std::num::NonZeroU64;
+
+    use graphann::{
+        BatchSearchRequest, ContextBudget, Error, SearchRequest, SearchRequestMinScoreOn,
+    };
+    use wiremock::matchers::method;
+    use wiremock::{Mock, ResponseTemplate};
+
+    use super::fixture;
+
+    fn budget(tokens: u64) -> Option<ContextBudget> {
+        Some(ContextBudget {
+            tokens: NonZeroU64::new(tokens).unwrap(),
+        })
+    }
+
+    fn query(f: impl FnOnce(&mut SearchRequest)) -> SearchRequest {
+        let mut req = SearchRequest {
+            query: Some("q".into()),
+            ..Default::default()
+        };
+        f(&mut req);
+        req
+    }
+
+    fn message(err: Error) -> String {
+        match err {
+            Error::Other(m) => m,
+            other => panic!("expected Error::Other, got {other:?}"),
+        }
+    }
+
+    #[tokio::test]
+    async fn invalid_options_are_refused_before_a_request_is_sent() {
+        let (server, client) = fixture().await;
+        Mock::given(method("POST"))
+            .respond_with(
+                ResponseTemplate::new(200)
+                    .set_body_json(serde_json::json!({"results": [], "total": 0})),
+            )
+            .expect(0)
+            .mount(&server)
+            .await;
+
+        let cases = [
+            (
+                query(|r| r.min_score_on = Some(SearchRequestMinScoreOn::Score)),
+                "min_score_on requires min_score",
+            ),
+            (query(|r| r.min_score = Some(0.3)), "requires min_score_on"),
+            (
+                query(|r| {
+                    r.min_score = Some(f32::NAN);
+                    r.min_score_on = Some(SearchRequestMinScoreOn::Score);
+                }),
+                "finite",
+            ),
+            (
+                query(|r| r.context_budget = budget(32769)),
+                "between 1 and 32768",
+            ),
+        ];
+        for (req, want) in cases {
+            let msg = message(client.search("idx", req).await.unwrap_err());
+            assert!(msg.contains(want), "{msg} should contain {want}");
+        }
+
+        let batch = BatchSearchRequest {
+            queries: vec![query(|_| {}), query(|r| r.context_budget = budget(40000))],
+        };
+        let msg = message(client.search_batch("idx", batch).await.unwrap_err());
+        assert!(msg.contains("queries[1]"), "{msg}");
+    }
+
+    #[tokio::test]
+    async fn valid_options_and_the_edges_are_sent() {
+        let (server, client) = fixture().await;
+        Mock::given(method("POST"))
+            .respond_with(
+                ResponseTemplate::new(200)
+                    .set_body_json(serde_json::json!({"results": [], "total": 0, "responses": []})),
+            )
+            .expect(5)
+            .mount(&server)
+            .await;
+
+        for req in [
+            query(|r| r.context_budget = budget(1)),
+            query(|r| r.context_budget = budget(32768)),
+            query(|r| {
+                r.min_score = Some(0.0);
+                r.min_score_on = Some(SearchRequestMinScoreOn::RerankScore);
+            }),
+        ] {
+            client.search("idx", req).await.unwrap();
+        }
+        let ok = BatchSearchRequest {
+            queries: vec![query(|r| {
+                r.min_score = Some(0.4);
+                r.min_score_on = Some(SearchRequestMinScoreOn::Score);
+            })],
+        };
+        client.search_batch("idx", ok).await.unwrap();
+        client.search("idx", query(|_| {})).await.unwrap();
+    }
+}
+
+mod null_results {
+    //! Servers before the GRAPH-392 fix send `"results": null` for a search, a
+    //! one-hop related search and an org multi-search with no hits.
+
+    use graphann::{MultiSearchRequest, SearchRequest};
+    use serde_json::json;
+    use wiremock::matchers::{method, path};
+    use wiremock::{Mock, ResponseTemplate};
+
+    use super::fixture;
+
+    #[tokio::test]
+    async fn search_decodes_null_results_as_empty() {
+        let (server, client) = fixture().await;
+        Mock::given(method("POST"))
+            .and(path("/v1/tenants/t_test/indexes/idx/search"))
+            .respond_with(
+                ResponseTemplate::new(200).set_body_json(json!({"results": null, "total": 0})),
+            )
+            .expect(2)
+            .mount(&server)
+            .await;
+
+        for req in [
+            SearchRequest {
+                query: Some("q".into()),
+                ..Default::default()
+            },
+            SearchRequest {
+                related_to: Some("doc-1".into()),
+                ..Default::default()
+            },
+        ] {
+            let resp = client.search("idx", req).await.unwrap();
+            assert!(resp.results.is_empty());
+            assert_eq!(resp.total, Some(0));
+        }
+    }
+
+    #[tokio::test]
+    async fn multi_search_decodes_null_results_as_empty() {
+        let (server, client) = fixture().await;
+        Mock::given(method("POST"))
+            .and(path("/v1/orgs/o1/users/u1/search"))
+            .respond_with(
+                ResponseTemplate::new(200).set_body_json(
+                    json!({"results": null, "total": 0, "query": "q", "org_id": "o1"}),
+                ),
+            )
+            .mount(&server)
+            .await;
+
+        let req: MultiSearchRequest = serde_json::from_value(json!({"query": "q"})).unwrap();
+        let resp = client.multi_search("o1", "u1", req).await.unwrap();
+        assert!(resp.results.is_empty());
+        assert_eq!(resp.org_id.as_deref(), Some("o1"));
+    }
+}

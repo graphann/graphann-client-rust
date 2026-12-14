@@ -6649,12 +6649,12 @@ impl ::std::default::Default for ListTenantsResponse {
 ///    "base_deleted_fraction": {
 ///      "description": "Rebuild advisory: fraction of the compacted base that is tombstoned (base_deleted_chunks / base size). Always 0 in the not-loaded fallback.",
 ///      "type": "number",
-///      "format": "float"
+///      "format": "double"
 ///    },
 ///    "compression_ratio": {
 ///      "description": "raw_bytes / index_size_bytes (how many times smaller the index is than the raw float32 vectors). 0 before anything is persisted.",
 ///      "type": "number",
-///      "format": "float"
+///      "format": "double"
 ///    },
 ///    "deleted_chunks": {
 ///      "description": "Number of deleted chunks.",
@@ -6743,9 +6743,9 @@ pub struct LiveStatsResponse {
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub base_deleted_chunks: ::std::option::Option<i64>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
-    pub base_deleted_fraction: ::std::option::Option<f32>,
+    pub base_deleted_fraction: ::std::option::Option<f64>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
-    pub compression_ratio: ::std::option::Option<f32>,
+    pub compression_ratio: ::std::option::Option<f64>,
     ///Number of deleted chunks.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub deleted_chunks: ::std::option::Option<i64>,
@@ -6864,7 +6864,7 @@ impl ::std::default::Default for LiveStatsResponse {
 ///    },
 ///    "temperature": {
 ///      "type": "number",
-///      "format": "float"
+///      "format": "double"
 ///    }
 ///  }
 ///}
@@ -6888,7 +6888,7 @@ pub struct LlmSettings {
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub provider: ::std::option::Option<LlmSettingsProvider>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
-    pub temperature: ::std::option::Option<f32>,
+    pub temperature: ::std::option::Option<f64>,
 }
 impl ::std::convert::From<&LlmSettings> for LlmSettings {
     fn from(value: &LlmSettings) -> Self {
@@ -6940,7 +6940,7 @@ impl ::std::default::Default for LlmSettings {
 ///    },
 ///    "temperature": {
 ///      "type": "number",
-///      "format": "float"
+///      "format": "double"
 ///    }
 ///  }
 ///}
@@ -6959,7 +6959,7 @@ pub struct LlmSettingsPatch {
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub provider: ::std::option::Option<LlmSettingsPatchProvider>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
-    pub temperature: ::std::option::Option<f32>,
+    pub temperature: ::std::option::Option<f64>,
 }
 impl ::std::convert::From<&LlmSettingsPatch> for LlmSettingsPatch {
     fn from(value: &LlmSettingsPatch) -> Self {
@@ -7741,7 +7741,8 @@ impl ::std::default::Default for RebuildGraphResponse {
 ///    },
 ///    "weight": {
 ///      "description": "The boost for a row of age zero, in score units. It must be positive and finite.",
-///      "type": "number"
+///      "type": "number",
+///      "format": "double"
 ///    }
 ///  }
 ///}
@@ -9873,7 +9874,8 @@ impl ::std::default::Default for TenantListEntry {
 ///    },
 ///    "used_storage_gb": {
 ///      "description": "Current on-disk usage in GB, refreshed periodically.",
-///      "type": "number"
+///      "type": "number",
+///      "format": "double"
 ///    }
 ///  }
 ///}

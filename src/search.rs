@@ -16,6 +16,33 @@ use crate::types::{
     SearchRequest, SearchResponse,
 };
 
+/// Largest `context_budget.tokens` the server accepts. The smallest is 1, which
+/// `NonZeroU64` already enforces.
+const MAX_CONTEXT_BUDGET_TOKENS: u64 = 32768;
+
+/// Repeats the server checks that need only the request: `min_score` and
+/// `min_score_on` go together, `min_score` is finite, and `context_budget.tokens`
+/// is within bounds. Returns [`Error::Other`] before anything is sent.
+pub(crate) fn validate_search_request(req: &SearchRequest) -> Result<(), Error> {
+    let invalid = |msg: &str| Error::Other(format!("invalid search request: {msg}"));
+    match (req.min_score, req.min_score_on) {
+        (None, Some(_)) => return Err(invalid("min_score_on requires min_score")),
+        (Some(v), _) if !v.is_finite() => return Err(invalid("min_score must be a finite number")),
+        (Some(_), None) => {
+            return Err(invalid(
+                "min_score requires min_score_on (\"score\" or \"rerank_score\")",
+            ))
+        }
+        _ => {}
+    }
+    if let Some(budget) = &req.context_budget {
+        if budget.tokens.get() > MAX_CONTEXT_BUDGET_TOKENS {
+            return Err(invalid("context_budget.tokens must be between 1 and 32768"));
+        }
+    }
+    Ok(())
+}
+
 impl Client {
     /// `POST /v1/tenants/{tenantID}/indexes/{indexID}/search`.
     ///
@@ -25,6 +52,7 @@ impl Client {
         index_id: &str,
         req: SearchRequest,
     ) -> Result<SearchResponse, Error> {
+        validate_search_request(&req)?;
         let tenant = self.require_tenant()?;
         let path = format!(
             "v1/tenants/{}/indexes/{}/search",
@@ -42,7 +70,7 @@ impl Client {
     /// order.
     ///
     /// `recency` is refused in a batch: the server answers 400 for the whole
-    /// batch. When an entry has `error` set, its `results` is null or absent.
+    /// batch. When an entry has `error` set, its `results` is empty.
     ///
     /// Deliberately **not** cached or coalesced: a batch is keyed by its
     /// whole query set, so hit rates collapse while the cache entries stay
@@ -52,6 +80,10 @@ impl Client {
         index_id: &str,
         req: BatchSearchRequest,
     ) -> Result<BatchSearchResponse, Error> {
+        for (i, query) in req.queries.iter().enumerate() {
+            validate_search_request(query)
+                .map_err(|e| Error::Other(format!("queries[{i}]: {e}")))?;
+        }
         let tenant = self.require_tenant()?;
         let path = format!(
             "v1/tenants/{}/indexes/{}/search/batch",
@@ -74,7 +106,31 @@ impl Client {
             path_segment(org_id),
             path_segment(user_id)
         );
-        self.request_json(Method::POST, &path, Some(&req)).await
+        self.request_results_json(Method::POST, &path, Some(&req))
+            .await
+    }
+
+    /// Like `request_json`, for the responses whose `results` older servers
+    /// send as `null` when nothing matches. The generated `Vec` field accepts an
+    /// absent key but not `null`, and the generated file must not be edited.
+    async fn request_results_json<B, T>(
+        &self,
+        method: Method,
+        path: &str,
+        body: Option<&B>,
+    ) -> Result<T, Error>
+    where
+        B: serde::Serialize + ?Sized,
+        T: serde::de::DeserializeOwned,
+    {
+        let bytes = self.send_json(method, path, body).await?;
+        let mut value: serde_json::Value = serde_json::from_slice(&bytes)?;
+        if let Some(obj) = value.as_object_mut() {
+            if obj.get("results").is_some_and(serde_json::Value::is_null) {
+                obj.remove("results");
+            }
+        }
+        Ok(serde_json::from_value(value)?)
     }
 
     async fn cached_search(&self, path: &str, req: SearchRequest) -> Result<SearchResponse, Error> {
@@ -111,7 +167,7 @@ impl Client {
             let result = sf
                 .do_call(key, || async move {
                     client
-                        .request_json::<_, SearchResponse>(
+                        .request_results_json::<_, SearchResponse>(
                             Method::POST,
                             &path_owned,
                             Some(&req_for_call),
@@ -130,7 +186,9 @@ impl Client {
             };
         }
 
-        let resp: SearchResponse = self.request_json(Method::POST, path, Some(&req)).await?;
+        let resp: SearchResponse = self
+            .request_results_json(Method::POST, path, Some(&req))
+            .await?;
         if self.cache().is_some() {
             self.cache_search(generation, cache_key, Arc::new(resp.clone()));
         }
