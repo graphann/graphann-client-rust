@@ -4,6 +4,20 @@ All notable changes to the `graphann` Rust SDK are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.15.0] - 2026-12-18
+
+### Added
+
+- `CompactResponse::shards`: the shard keys (`<index_id>#<seq>`) that `compact_index` queued next to the index. The list is empty when the node hosts no sibling shard. The server sends it since v4.159.6.
+
+### Changed
+
+- `generated` follows the server spec at `b69f9a84`. It adds `ClusterIndexCounts`, `ClusterJobs` and the `cluster` field of an index read.
+
+### Not yet supported
+
+- The `cluster` totals of an index read and the `scope=cluster` option of the job list exist as generated types only. The hand-written layer does not expose them yet (GRAPH-464).
+
 ## [0.14.0] - 2026-12-14
 
 ### Changed (breaking)

@@ -2040,6 +2040,401 @@ impl ::std::convert::TryFrom<::std::string::String> for ClusterHealthResponseSta
         value.parse()
     }
 }
+/// The content of one index summed over its shards in cluster mode. Each shard counts once,
+/// from its most caught-up replica, so every node reports the same totals once the replicas
+/// converge. Present only on index reads from a cluster node.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "The content of one index summed over its shards in cluster mode. Each shard counts once,\nfrom its most caught-up replica, so every node reports the same totals once the replicas\nconverge. Present only on index reads from a cluster node.\n",
+///  "type": "object",
+///  "required": [
+///    "bytes",
+///    "chunks",
+///    "documents",
+///    "partial",
+///    "shards_ok",
+///    "shards_total"
+///  ],
+///  "properties": {
+///    "bytes": {
+///      "type": "integer",
+///      "format": "int64"
+///    },
+///    "chunks": {
+///      "type": "integer",
+///      "format": "int64"
+///    },
+///    "documents": {
+///      "type": "integer",
+///      "format": "int64"
+///    },
+///    "partial": {
+///      "description": "True when a shard had no replica that answered, so the totals leave it out.",
+///      "type": "boolean"
+///    },
+///    "shards_ok": {
+///      "description": "Shards with at least one replica that answered.",
+///      "type": "integer"
+///    },
+///    "shards_total": {
+///      "type": "integer"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct ClusterIndexCounts {
+    pub bytes: i64,
+    pub chunks: i64,
+    pub documents: i64,
+    ///True when a shard had no replica that answered, so the totals leave it out.
+    pub partial: bool,
+    ///Shards with at least one replica that answered.
+    pub shards_ok: i64,
+    pub shards_total: i64,
+}
+impl ::std::convert::From<&ClusterIndexCounts> for ClusterIndexCounts {
+    fn from(value: &ClusterIndexCounts) -> Self {
+        value.clone()
+    }
+}
+///Body of `GET /v1/jobs?scope=cluster` on a cluster node.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "Body of `GET /v1/jobs?scope=cluster` on a cluster node.",
+///  "type": "object",
+///  "required": [
+///    "jobs",
+///    "nodes_down",
+///    "nodes_ok",
+///    "nodes_total",
+///    "partial",
+///    "total"
+///  ],
+///  "properties": {
+///    "jobs": {
+///      "description": "The jobs of every node that answered, newest first.",
+///      "type": "array",
+///      "items": {
+///        "allOf": [
+///          {
+///            "$ref": "#/definitions/Job"
+///          },
+///          {
+///            "type": "object",
+///            "properties": {
+///              "node": {
+///                "description": "The node that holds the job.",
+///                "type": "string"
+///              }
+///            }
+///          }
+///        ]
+///      }
+///    },
+///    "nodes_down": {
+///      "description": "Nodes that did not answer or sent an unreadable answer.",
+///      "type": "array",
+///      "items": {
+///        "type": "string"
+///      }
+///    },
+///    "nodes_ok": {
+///      "description": "Number of nodes that answered.",
+///      "type": "integer"
+///    },
+///    "nodes_total": {
+///      "description": "Number of nodes that the cluster knows.",
+///      "type": "integer"
+///    },
+///    "partial": {
+///      "description": "True when one or more nodes did not answer.",
+///      "type": "boolean"
+///    },
+///    "total": {
+///      "description": "Number of jobs in `jobs`.",
+///      "type": "integer"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct ClusterJobs {
+    ///The jobs of every node that answered, newest first.
+    pub jobs: ::std::vec::Vec<ClusterJobsJobsItem>,
+    ///Nodes that did not answer or sent an unreadable answer.
+    pub nodes_down: ::std::vec::Vec<::std::string::String>,
+    ///Number of nodes that answered.
+    pub nodes_ok: i64,
+    ///Number of nodes that the cluster knows.
+    pub nodes_total: i64,
+    ///True when one or more nodes did not answer.
+    pub partial: bool,
+    ///Number of jobs in `jobs`.
+    pub total: i64,
+}
+impl ::std::convert::From<&ClusterJobs> for ClusterJobs {
+    fn from(value: &ClusterJobs) -> Self {
+        value.clone()
+    }
+}
+///`ClusterJobsJobsItem`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "allOf": [
+///    {
+///      "$ref": "#/definitions/Job"
+///    },
+///    {
+///      "type": "object",
+///      "properties": {
+///        "node": {
+///          "description": "The node that holds the job.",
+///          "type": "string"
+///        }
+///      }
+///    }
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct ClusterJobsJobsItem {
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub completed_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub created_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub error: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub index_id: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub job_id: ::std::option::Option<::std::string::String>,
+    /// `reembed` is a hot model switch. `compaction`, `backup` and `restore` are records of
+    /// work the schedulers and handlers run, listed so they show in the job views.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub kind: ::std::option::Option<ClusterJobsJobsItemKind>,
+    ///The node that holds the job.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub node: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub progress: ::std::option::Option<JobProgress>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub started_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub status: ::std::option::Option<ClusterJobsJobsItemStatus>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub tenant_id: ::std::option::Option<::std::string::String>,
+}
+impl ::std::convert::From<&ClusterJobsJobsItem> for ClusterJobsJobsItem {
+    fn from(value: &ClusterJobsJobsItem) -> Self {
+        value.clone()
+    }
+}
+impl ::std::default::Default for ClusterJobsJobsItem {
+    fn default() -> Self {
+        Self {
+            completed_at: Default::default(),
+            created_at: Default::default(),
+            error: Default::default(),
+            index_id: Default::default(),
+            job_id: Default::default(),
+            kind: Default::default(),
+            node: Default::default(),
+            progress: Default::default(),
+            started_at: Default::default(),
+            status: Default::default(),
+            tenant_id: Default::default(),
+        }
+    }
+}
+/// `reembed` is a hot model switch. `compaction`, `backup` and `restore` are records of
+/// work the schedulers and handlers run, listed so they show in the job views.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "`reembed` is a hot model switch. `compaction`, `backup` and `restore` are records of\nwork the schedulers and handlers run, listed so they show in the job views.\n",
+///  "type": "string",
+///  "enum": [
+///    "reembed",
+///    "compaction",
+///    "backup",
+///    "restore"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum ClusterJobsJobsItemKind {
+    #[serde(rename = "reembed")]
+    Reembed,
+    #[serde(rename = "compaction")]
+    Compaction,
+    #[serde(rename = "backup")]
+    Backup,
+    #[serde(rename = "restore")]
+    Restore,
+}
+impl ::std::convert::From<&Self> for ClusterJobsJobsItemKind {
+    fn from(value: &ClusterJobsJobsItemKind) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for ClusterJobsJobsItemKind {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Reembed => f.write_str("reembed"),
+            Self::Compaction => f.write_str("compaction"),
+            Self::Backup => f.write_str("backup"),
+            Self::Restore => f.write_str("restore"),
+        }
+    }
+}
+impl ::std::str::FromStr for ClusterJobsJobsItemKind {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "reembed" => Ok(Self::Reembed),
+            "compaction" => Ok(Self::Compaction),
+            "backup" => Ok(Self::Backup),
+            "restore" => Ok(Self::Restore),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for ClusterJobsJobsItemKind {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for ClusterJobsJobsItemKind {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for ClusterJobsJobsItemKind {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+///`ClusterJobsJobsItemStatus`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "string",
+///  "enum": [
+///    "queued",
+///    "running",
+///    "completed",
+///    "failed"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum ClusterJobsJobsItemStatus {
+    #[serde(rename = "queued")]
+    Queued,
+    #[serde(rename = "running")]
+    Running,
+    #[serde(rename = "completed")]
+    Completed,
+    #[serde(rename = "failed")]
+    Failed,
+}
+impl ::std::convert::From<&Self> for ClusterJobsJobsItemStatus {
+    fn from(value: &ClusterJobsJobsItemStatus) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for ClusterJobsJobsItemStatus {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Queued => f.write_str("queued"),
+            Self::Running => f.write_str("running"),
+            Self::Completed => f.write_str("completed"),
+            Self::Failed => f.write_str("failed"),
+        }
+    }
+}
+impl ::std::str::FromStr for ClusterJobsJobsItemStatus {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "queued" => Ok(Self::Queued),
+            "running" => Ok(Self::Running),
+            "completed" => Ok(Self::Completed),
+            "failed" => Ok(Self::Failed),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for ClusterJobsJobsItemStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for ClusterJobsJobsItemStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for ClusterJobsJobsItemStatus {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
 ///`ClusterNodeView`
 ///
 /// <details><summary>JSON schema</summary>
@@ -2373,6 +2768,13 @@ impl ::std::default::Default for CompactAllSkipped {
 ///    "message": {
 ///      "type": "string"
 ///    },
+///    "shards": {
+///      "description": "Shard keys (`<index_id>#<seq>`) that this call queued next to the\nindex itself. Absent when this node hosts no sibling shard of\nthe index.\n",
+///      "type": "array",
+///      "items": {
+///        "type": "string"
+///      }
+///    },
 ///    "status": {
 ///      "description": "Always `compacting`, never `compacted`: compaction runs in the\nbackground and nothing has been merged when this returns. Track\ncompletion via GET /v1/jobs.\n",
 ///      "type": "string",
@@ -2390,6 +2792,11 @@ pub struct CompactResponse {
     pub index_id: ::std::option::Option<::std::string::String>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub message: ::std::option::Option<::std::string::String>,
+    /// Shard keys (`<index_id>#<seq>`) that this call queued next to the
+    /// index itself. Absent when this node hosts no sibling shard of
+    /// the index.
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub shards: ::std::vec::Vec<::std::string::String>,
     /// Always `compacting`, never `compacted`: compaction runs in the
     /// background and nothing has been merged when this returns. Track
     /// completion via GET /v1/jobs.
@@ -2406,6 +2813,7 @@ impl ::std::default::Default for CompactResponse {
         Self {
             index_id: Default::default(),
             message: Default::default(),
+            shards: Default::default(),
             status: Default::default(),
         }
     }
@@ -4886,6 +5294,9 @@ impl ::std::convert::TryFrom<::std::string::String> for ImportDocumentsResponseS
 ///      "description": "Per-index external chunker URL, if set. Absent for an index on the in-process chunker. See `CreateIndexRequest.chunker_url`.",
 ///      "type": "string"
 ///    },
+///    "cluster": {
+///      "$ref": "#/definitions/ClusterIndexCounts"
+///    },
 ///    "compression": {
 ///      "description": "Currently configured compression mode. Reflects the value set at\ncreation time (or the server default when the request omitted it).\nEmpty string indicates a legacy index that predates this field; it\nwill adopt the server default at the next compaction.\n",
 ///      "$ref": "#/definitions/Compression"
@@ -4946,9 +5357,11 @@ impl ::std::convert::TryFrom<::std::string::String> for ImportDocumentsResponseS
 ///      "type": "string"
 ///    },
 ///    "num_chunks": {
+///      "description": "In cluster mode, the cluster total when `cluster.shards_ok` is above zero.",
 ///      "type": "integer"
 ///    },
 ///    "num_docs": {
+///      "description": "In cluster mode, the cluster total when `cluster.shards_ok` is above zero.",
 ///      "type": "integer"
 ///    },
 ///    "path": {
@@ -5026,6 +5439,8 @@ pub struct IndexInfo {
     ///Per-index external chunker URL, if set. Absent for an index on the in-process chunker. See `CreateIndexRequest.chunker_url`.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub chunker_url: ::std::option::Option<::std::string::String>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub cluster: ::std::option::Option<ClusterIndexCounts>,
     /// Currently configured compression mode. Reflects the value set at
     /// creation time (or the server default when the request omitted it).
     /// Empty string indicates a legacy index that predates this field; it
@@ -5075,8 +5490,10 @@ pub struct IndexInfo {
     pub metadata: ::std::collections::HashMap<::std::string::String, ::std::string::String>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub name: ::std::option::Option<::std::string::String>,
+    ///In cluster mode, the cluster total when `cluster.shards_ok` is above zero.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub num_chunks: ::std::option::Option<i64>,
+    ///In cluster mode, the cluster total when `cluster.shards_ok` is above zero.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub num_docs: ::std::option::Option<i64>,
     ///On-disk directory the index is stored under.
@@ -5121,6 +5538,7 @@ impl ::std::default::Default for IndexInfo {
             chunker_max_chunks: Default::default(),
             chunker_timeout_ms: Default::default(),
             chunker_url: Default::default(),
+            cluster: Default::default(),
             compression: Default::default(),
             created_at: Default::default(),
             created_by: Default::default(),
