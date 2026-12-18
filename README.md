@@ -10,12 +10,12 @@ service.
 
 ## Install
 
-Install the v0.15.0 GitHub release with a tagged Git dependency. This crate
+Install the v0.16.0 GitHub release with a tagged Git dependency. This crate
 is distributed through GitHub, not crates.io.
 
 ```toml
 [dependencies]
-graphann = { git = "https://github.com/graphann/graphann-client-rust", tag = "v0.15.0" }
+graphann = { git = "https://github.com/graphann/graphann-client-rust", tag = "v0.16.0" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
@@ -111,7 +111,7 @@ Documents     add_documents, import_documents, get_pending_status, process_pendi
               list_documents / list_documents_with_prefix /
               list_documents_with_options (Stream), cleanup_orphans
 Search        search (text via `query`, vector via `vector`), search_batch, multi_search
-Jobs          switch_embedding_model, get_job, list_jobs, list_tenant_jobs
+Jobs          switch_embedding_model, get_job, list_jobs, list_cluster_jobs, list_tenant_jobs
 Cluster       get_cluster_nodes, get_cluster_shards, get_cluster_health
 LLM Settings  get_llm_settings, update_llm_settings, delete_llm_settings
 API Keys      create_api_key, list_api_keys, revoke_api_key

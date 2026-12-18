@@ -35,18 +35,19 @@ pub use crate::generated::{
     BulkDeleteByExternalIDsRequest, BulkDeleteByExternalIDsResponse, BulkDeleteDocumentsRequest,
     BulkDeleteDocumentsResponse, ChunkResponse, Citation, CleanupStaleFiles, ClearPendingResponse,
     ClearPendingResponseStatus, ClearResponse, ClearResponseStatus, ClusterHealthResponse,
-    ClusterHealthResponseStatus, ClusterNodeView, ClusterNodeViewState, ClusterShardView,
-    CompactAllResponse, CompactAllSkipped, CompactResponse, CompactResponseStatus, Compression,
-    ContextBudget, ContextInfo, ContextInfoTokenCountSource, CreateApiKeyRequest,
-    CreateApiKeyRequestRole, CreateApiKeyResponse, CreateBackupResponse, CreateIndexRequest,
-    CreateTenantRequest, DeleteBackupResponse, DeleteBackupResponseStatus, DeleteChunksRequest,
-    DeleteChunksResponse, DeleteDocumentResponse, DeleteTenantResponse, Document,
-    EmbedSpaceAdminResponse, EmbedSpaceAdminResponsePolicy, EmbedSpaceIndexRow,
-    EmbedSpaceIndexRowState, ExternalChunkerRequest, ExternalChunkerResponse,
-    ExternalChunkerResponseChunksItem, FlushIndexResponse, GcResponse, GetDocumentChunk,
-    GetDocumentResponse, HealthResponse, HealthResponseStatus, ImportDocumentsRequest,
-    ImportDocumentsResponse, ImportDocumentsResponseStatus, IndexInfo, IndexInfoStatus,
-    IndexStatusResponse, IndexStatusResponseEmbedSpacePolicy, IndexStatusResponseEmbedSpaceState,
+    ClusterHealthResponseStatus, ClusterIndexCounts, ClusterJobs, ClusterJobsJobsItem,
+    ClusterNodeView, ClusterNodeViewState, ClusterShardView, CompactAllResponse, CompactAllSkipped,
+    CompactResponse, CompactResponseStatus, Compression, ContextBudget, ContextInfo,
+    ContextInfoTokenCountSource, CreateApiKeyRequest, CreateApiKeyRequestRole,
+    CreateApiKeyResponse, CreateBackupResponse, CreateIndexRequest, CreateTenantRequest,
+    DeleteBackupResponse, DeleteBackupResponseStatus, DeleteChunksRequest, DeleteChunksResponse,
+    DeleteDocumentResponse, DeleteTenantResponse, Document, EmbedSpaceAdminResponse,
+    EmbedSpaceAdminResponsePolicy, EmbedSpaceIndexRow, EmbedSpaceIndexRowState,
+    ExternalChunkerRequest, ExternalChunkerResponse, ExternalChunkerResponseChunksItem,
+    FlushIndexResponse, GcResponse, GetDocumentChunk, GetDocumentResponse, HealthResponse,
+    HealthResponseStatus, ImportDocumentsRequest, ImportDocumentsResponse,
+    ImportDocumentsResponseStatus, IndexInfo, IndexInfoStatus, IndexStatusResponse,
+    IndexStatusResponseEmbedSpacePolicy, IndexStatusResponseEmbedSpaceState,
     IndexStatusResponseStatus, Job, JobKind, JobListResponse, JobProgress, JobStatus,
     LicenseAuditEvent, LicenseEntitlements, LicenseStatus, LicenseStatusState, ListApiKeysResponse,
     ListBackupsResponse, ListClusterNodesResponse, ListClusterShardsResponse, ListDocumentEntry,
@@ -139,6 +140,8 @@ pub type GCResponse = GcResponse;
 pub type ListJobsResponse = JobListResponse;
 /// Legacy alias for [`ClusterNodeView`].
 pub type ClusterNode = ClusterNodeView;
+/// Alias for [`ClusterJobs`]: the body of `GET /v1/jobs?scope=cluster`.
+pub type ClusterJobsResponse = ClusterJobs;
 /// Legacy alias for [`ClusterShardView`].
 pub type ClusterShard = ClusterShardView;
 /// Legacy alias for [`ListClusterNodesResponse`].
@@ -222,6 +225,19 @@ pub struct ListAllBackupsOptions {
     pub limit: Option<u32>,
     /// `next_cursor` from the previous page; omit for the first page.
     pub cursor: Option<String>,
+}
+
+/// Filter for the cluster-wide job list.
+///
+/// It has no cursor: the server refuses one with `scope=cluster`.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct ListClusterJobsFilter {
+    /// Filter by job status.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<JobStatus>,
+    /// Page size.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u32>,
 }
 
 /// Filter for listing jobs.

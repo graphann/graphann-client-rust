@@ -14,18 +14,18 @@ use crate::types::{
     AddDocumentsRequest, AddDocumentsResponse, AdminBackupList, AdminGcResponse,
     ApiKeyStatusResponse, BackupScheduleStatus, BulkDeleteByExternalIDsResponse,
     BulkDeleteResponse, Chunk, ClearPendingResponse, ClearResponse, ClusterHealth,
-    ClusterNodesResponse, ClusterShardsResponse, CompactResponse, CreateApiKeyRequest,
-    CreateApiKeyResponse, CreateIndexRequest, CreateTenantRequest, DeleteChunksResponse,
-    DeleteDocumentResponse, DeleteTenantResponse, FlushResponse, GetDocumentResponse, Health,
-    ImportDocumentsRequest, ImportDocumentsResponse, Index, IndexStatus, Job,
-    ListAllBackupsOptions, ListApiKeysResponse, ListIndexesResponse, ListJobsFilter,
-    ListJobsResponse, ListSharedIndexesResponse, ListTenantsResponse, ListUserIndexesResponse,
-    LiveIndexStats, LlmSettings, LlmSettingsPatch, MultiSearchRequest, MultiSearchResponse,
-    PendingStatus, ProcessPendingResponse, Ready, RebuildGraphResponse, SearchRequest,
-    SearchResponse, SwitchEmbeddingModelRequest, SwitchEmbeddingModelResponse,
-    SyncDocumentsRequest, SyncDocumentsResponse, Tenant, TenantQuotaResponse, TenantResponse,
-    UpdateIndexRequest, UpdateTenantQuotaRequest, UpsertResourceRequest, UpsertResourceResponse,
-    VersionInfo,
+    ClusterJobsResponse, ClusterNodesResponse, ClusterShardsResponse, CompactResponse,
+    CreateApiKeyRequest, CreateApiKeyResponse, CreateIndexRequest, CreateTenantRequest,
+    DeleteChunksResponse, DeleteDocumentResponse, DeleteTenantResponse, FlushResponse,
+    GetDocumentResponse, Health, ImportDocumentsRequest, ImportDocumentsResponse, Index,
+    IndexStatus, Job, ListAllBackupsOptions, ListApiKeysResponse, ListClusterJobsFilter,
+    ListIndexesResponse, ListJobsFilter, ListJobsResponse, ListSharedIndexesResponse,
+    ListTenantsResponse, ListUserIndexesResponse, LiveIndexStats, LlmSettings, LlmSettingsPatch,
+    MultiSearchRequest, MultiSearchResponse, PendingStatus, ProcessPendingResponse, Ready,
+    RebuildGraphResponse, SearchRequest, SearchResponse, SwitchEmbeddingModelRequest,
+    SwitchEmbeddingModelResponse, SyncDocumentsRequest, SyncDocumentsResponse, Tenant,
+    TenantQuotaResponse, TenantResponse, UpdateIndexRequest, UpdateTenantQuotaRequest,
+    UpsertResourceRequest, UpsertResourceResponse, VersionInfo,
 };
 
 /// Synchronous client built on top of an internal Tokio runtime.
@@ -182,6 +182,8 @@ impl_blocking_methods! {
     pub fn switch_embedding_model(&self, index_id: &str, req: SwitchEmbeddingModelRequest) -> Result<SwitchEmbeddingModelResponse, Error> => switch_embedding_model;
     /// Sync wrapper for [`crate::Client::get_job`].
     pub fn get_job(&self, job_id: &str) -> Result<Job, Error> => get_job;
+    /// Sync wrapper for [`crate::Client::list_cluster_jobs`].
+    pub fn list_cluster_jobs(&self, filter: ListClusterJobsFilter) -> Result<ClusterJobsResponse, Error> => list_cluster_jobs;
     /// Sync wrapper for [`crate::Client::list_jobs`].
     pub fn list_jobs(&self, filter: ListJobsFilter) -> Result<ListJobsResponse, Error> => list_jobs;
 

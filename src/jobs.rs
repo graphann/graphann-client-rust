@@ -5,8 +5,8 @@ use reqwest::Method;
 use crate::client::{path_segment, Client};
 use crate::error::Error;
 use crate::types::{
-    Job, ListJobsFilter, ListJobsResponse, SwitchEmbeddingModelRequest,
-    SwitchEmbeddingModelResponse,
+    ClusterJobsResponse, Job, ListClusterJobsFilter, ListJobsFilter, ListJobsResponse,
+    SwitchEmbeddingModelRequest, SwitchEmbeddingModelResponse,
 };
 
 impl Client {
@@ -46,6 +46,27 @@ impl Client {
             .await
     }
 
+    /// `GET /v1/jobs?scope=cluster` — the jobs of every cluster node, newest first.
+    ///
+    /// Returns one page. A node that does not answer is in `nodes_down` and the
+    /// answer is `partial`.
+    pub async fn list_cluster_jobs(
+        &self,
+        filter: ListClusterJobsFilter,
+    ) -> Result<ClusterJobsResponse, Error> {
+        let mut path = String::from("v1/jobs?scope=cluster");
+        if let Some(status) = filter.status {
+            path.push_str("&status=");
+            path.push_str(status_str(status));
+        }
+        if let Some(limit) = filter.limit {
+            path.push_str("&limit=");
+            path.push_str(&limit.to_string());
+        }
+        self.request_json(Method::GET, &path, Option::<&()>::None)
+            .await
+    }
+
     /// `GET /v1/tenants/{tenantID}/jobs`.
     pub async fn list_tenant_jobs(
         &self,
@@ -64,17 +85,21 @@ impl Client {
     }
 }
 
+fn status_str(status: crate::types::JobStatus) -> &'static str {
+    match status {
+        crate::types::JobStatus::Queued => "queued",
+        crate::types::JobStatus::Running => "running",
+        crate::types::JobStatus::Completed => "completed",
+        crate::types::JobStatus::Failed => "failed",
+    }
+}
+
 fn push_filter(out: &mut String, filter: &ListJobsFilter) {
     let mut sep = "";
     if let Some(status) = filter.status {
         out.push_str(sep);
         out.push_str("status=");
-        out.push_str(match status {
-            crate::types::JobStatus::Queued => "queued",
-            crate::types::JobStatus::Running => "running",
-            crate::types::JobStatus::Completed => "completed",
-            crate::types::JobStatus::Failed => "failed",
-        });
+        out.push_str(status_str(status));
         sep = "&";
     }
     if let Some(cursor) = &filter.cursor {
