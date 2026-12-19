@@ -332,6 +332,13 @@ impl ::std::convert::From<&AdminBackupRow> for AdminBackupRow {
 ///      "type": "string",
 ///      "example": "1h"
 ///    },
+///    "reembed_spills": {
+///      "description": "Absolute paths of abandoned re-embed spill directories removed (or, under dry_run, that would be removed).",
+///      "type": "array",
+///      "items": {
+///        "type": "string"
+///      }
+///    },
 ///    "removed": {
 ///      "description": "Absolute paths removed (or, under dry_run, that would be removed).",
 ///      "type": "array",
@@ -353,6 +360,9 @@ pub struct AdminCleanupResponse {
     pub freed_bytes: i64,
     ///Minimum-age cutoff actually applied, as a Go duration string.
     pub min_age: ::std::string::String,
+    ///Absolute paths of abandoned re-embed spill directories removed (or, under dry_run, that would be removed).
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    pub reembed_spills: ::std::vec::Vec<::std::string::String>,
     ///Absolute paths removed (or, under dry_run, that would be removed).
     pub removed: ::std::vec::Vec<::std::string::String>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]

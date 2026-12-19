@@ -320,6 +320,35 @@ async fn cleanup_orphans_sends_stale_files_and_decodes_the_sweep() {
 }
 
 #[tokio::test]
+async fn cleanup_orphans_decodes_reembed_spills_and_defaults_to_empty() {
+    let (server, client) = fixture().await;
+    Mock::given(method("POST"))
+        .and(path("/v1/admin/cleanup-orphans"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "removed": [], "freed_bytes": 7, "min_age": "1h0m0s", "dry_run": false,
+            "reembed_spills": ["/data/.reembed-resume/t/i"]
+        })))
+        .up_to_n_times(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("POST"))
+        .and(path("/v1/admin/cleanup-orphans"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "removed": [], "freed_bytes": 0, "min_age": "1h0m0s", "dry_run": false
+        })))
+        .mount(&server)
+        .await;
+
+    let with = client.cleanup_orphans(Duration::ZERO, false).await.unwrap();
+    assert_eq!(
+        with.reembed_spills,
+        vec!["/data/.reembed-resume/t/i".to_string()]
+    );
+    let without = client.cleanup_orphans(Duration::ZERO, false).await.unwrap();
+    assert!(without.reembed_spills.is_empty());
+}
+
+#[tokio::test]
 async fn cleanup_orphans_legacy_call_omits_stale_files() {
     let (server, client) = fixture().await;
     Mock::given(method("POST"))
