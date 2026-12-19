@@ -4,6 +4,16 @@ All notable changes to the `graphann` Rust SDK are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.18.0] - 2026-12-19
+
+### Added
+
+- Tests pin the API key behaviour on a cluster: `create_api_key` returns `Error::Conflict` on HTTP 409. `create_api_key` and `revoke_api_key` return `Error::ServiceUnavailable` with `retry_after` on HTTP 503. The client already did both.
+
+### Changed
+
+- The vendored spec is from server commit `15f43538`. The spec text of the two API key operations did not change. A 409 or 503 on them needs a server from v4.154.4 or later.
+
 ## [0.17.0] - 2026-12-19
 
 ### Added
