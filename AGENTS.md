@@ -361,6 +361,9 @@ for k in &keys.api_keys {
 }
 
 client.revoke_api_key(&created.id).await?;
+
+// Delete a user and all of the user's API keys. 404 if the tenant has neither.
+client.delete_user("u_alice").await?;
 # Ok(()) }
 ```
 

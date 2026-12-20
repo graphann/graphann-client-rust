@@ -207,6 +207,8 @@ impl_blocking_methods! {
     pub fn list_api_keys(&self) -> Result<ListApiKeysResponse, Error> => list_api_keys;
     /// Sync wrapper for [`crate::Client::revoke_api_key`].
     pub fn revoke_api_key(&self, key_id: &str) -> Result<(), Error> => revoke_api_key;
+    /// Sync wrapper for [`crate::Client::delete_user`].
+    pub fn delete_user(&self, user_id: &str) -> Result<(), Error> => delete_user;
 
     /// Sync wrapper for [`crate::Client::list_user_indexes`].
     pub fn list_user_indexes(&self, org_id: &str, user_id: &str) -> Result<ListUserIndexesResponse, Error> => list_user_indexes;

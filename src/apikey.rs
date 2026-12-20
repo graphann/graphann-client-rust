@@ -41,4 +41,18 @@ impl Client {
         self.request_empty(Method::DELETE, &path, Option::<&()>::None)
             .await
     }
+
+    /// `DELETE /v1/tenants/{tenantID}/users/{userID}` — delete a user and
+    /// all of the user's API keys. Returns `Error::NotFound` when the tenant
+    /// has no record and no key of the user.
+    pub async fn delete_user(&self, user_id: &str) -> Result<(), Error> {
+        let tenant = self.require_tenant()?;
+        let path = format!(
+            "v1/tenants/{}/users/{}",
+            path_segment(tenant),
+            path_segment(user_id)
+        );
+        self.request_empty(Method::DELETE, &path, Option::<&()>::None)
+            .await
+    }
 }

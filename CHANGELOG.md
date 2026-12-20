@@ -4,6 +4,16 @@ All notable changes to the `graphann` Rust SDK are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.19.0] - 2026-12-20
+
+### Added
+
+- `Client::delete_user` and `BlockingClient::delete_user` call `DELETE /v1/tenants/{tenantID}/users/{userID}`. The call deletes a user and the keys of the user. It returns `Error::NotFound` when the tenant has no record and no key of the user. On HTTP 503 it returns `Error::ServiceUnavailable` with `retry_after`, and a retry finishes the delete.
+
+### Changed
+
+- The vendored spec is from server release v4.167.5 (commit `65f49a70`). It also holds the corrected `reembed_spills` and `Retry-After` text. The only contract change is the new operation `deleteUser`.
+
 ## [0.18.0] - 2026-12-19
 
 ### Added

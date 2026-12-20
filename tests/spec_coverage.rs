@@ -276,6 +276,9 @@ fn entries() -> Vec<Entry> {
         entry("revokeAPIKey", &[t, ("keyID", "k1")], |c| async move {
             let _ = c.revoke_api_key("k1").await;
         }),
+        entry("deleteUser", &[t, ("userID", "u1")], |c| async move {
+            let _ = c.delete_user("u1").await;
+        }),
         entry("getLLMSettings", &[o], |c| async move {
             let _ = c.get_llm_settings(ORG).await;
         }),
@@ -395,5 +398,5 @@ async fn every_spec_operation_has_an_sdk_call_with_matching_method_and_path() {
 async fn spec_covers_the_expected_operation_count() {
     // Guards the loader itself: a parse that silently drops operations would
     // otherwise shrink both sides of the set comparison together.
-    assert_eq!(spec_operations().len(), 65);
+    assert_eq!(spec_operations().len(), 66);
 }

@@ -66,6 +66,49 @@ async fn create_api_key_unavailable_keeps_retry_after() {
 }
 
 #[tokio::test]
+async fn delete_user_sends_delete_and_returns_unit() {
+    let (server, client) = no_retry_client().await;
+    Mock::given(method("DELETE"))
+        .and(path("/v1/tenants/t_test/users/u_alice"))
+        .respond_with(ResponseTemplate::new(204))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    client.delete_user("u_alice").await.unwrap();
+}
+
+#[tokio::test]
+async fn delete_user_not_found_maps_to_not_found() {
+    let (server, client) = no_retry_client().await;
+    Mock::given(method("DELETE"))
+        .and(path("/v1/tenants/t_test/users/u_gone"))
+        .respond_with(refusal(404, "not_found"))
+        .mount(&server)
+        .await;
+
+    let err = client.delete_user("u_gone").await.unwrap_err();
+    assert!(matches!(err, Error::NotFound(_)), "got {err:?}");
+}
+
+#[tokio::test]
+async fn delete_user_unavailable_keeps_retry_after() {
+    let (server, client) = no_retry_client().await;
+    Mock::given(method("DELETE"))
+        .and(path("/v1/tenants/t_test/users/u_alice"))
+        .respond_with(refusal(503, "service_unavailable").insert_header("Retry-After", "3"))
+        .mount(&server)
+        .await;
+
+    let err = client.delete_user("u_alice").await.unwrap_err();
+    assert!(
+        matches!(err, Error::ServiceUnavailable { .. }),
+        "got {err:?}"
+    );
+    assert_eq!(err.retry_after(), Some(Duration::from_secs(3)));
+}
+
+#[tokio::test]
 async fn revoke_api_key_unavailable_keeps_retry_after() {
     let (server, client) = no_retry_client().await;
     Mock::given(method("DELETE"))

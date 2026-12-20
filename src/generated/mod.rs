@@ -2,7 +2,7 @@
 //!
 //! **This file is generated. Do not hand-edit it.**
 //!
-//! - Source spec: `api/openapi/spec.yaml` (GraphANN API v4.91.11)
+//! - Source spec: `api/openapi/spec.yaml` (GraphANN API v4.163.10)
 //! - Generator:   `graphann-codegen` (typify), committed under `codegen/`
 //! - Command:     `cargo run -p graphann-codegen`
 //!
@@ -963,22 +963,19 @@ impl ::std::default::Default for BackupMeta {
         }
     }
 }
-/// Body of `GET /v1/admin/backups/status`. Mirrors
-/// internal/backup.ScheduleStatus. `enabled`, `keep`, `runs_ok` and
-/// `runs_failed` are always present in the response -- none of the
-/// four carries `omitempty` on the Go struct, so they come back
-/// zero-valued (`enabled: false`, `keep: 0`, `runs_ok: 0`,
+/// Body of `GET /v1/admin/backups/status`. `enabled`, `keep`, `runs_ok`
+/// and `runs_failed` are always present in the response, so they come
+/// back zero-valued (`enabled: false`, `keep: 0`, `runs_ok: 0`,
 /// `runs_failed: 0`) rather than omitted when no --backup-cron
 /// schedule is configured. Every other field (`schedule`,
 /// `interval_seconds`, `next_run`, `last_run`, `last_success`,
-/// `last_run_ok`) is `omitempty` on the Go side and is absent until
-/// the scheduler has actually populated it.
+/// `last_run_ok`) is absent until the scheduler has populated it.
 ///
 /// <details><summary>JSON schema</summary>
 ///
 /// ```json
 ///{
-///  "description": "Body of `GET /v1/admin/backups/status`. Mirrors\ninternal/backup.ScheduleStatus. `enabled`, `keep`, `runs_ok` and\n`runs_failed` are always present in the response -- none of the\nfour carries `omitempty` on the Go struct, so they come back\nzero-valued (`enabled: false`, `keep: 0`, `runs_ok: 0`,\n`runs_failed: 0`) rather than omitted when no --backup-cron\nschedule is configured. Every other field (`schedule`,\n`interval_seconds`, `next_run`, `last_run`, `last_success`,\n`last_run_ok`) is `omitempty` on the Go side and is absent until\nthe scheduler has actually populated it.\n",
+///  "description": "Body of `GET /v1/admin/backups/status`. `enabled`, `keep`, `runs_ok`\nand `runs_failed` are always present in the response, so they come\nback zero-valued (`enabled: false`, `keep: 0`, `runs_ok: 0`,\n`runs_failed: 0`) rather than omitted when no --backup-cron\nschedule is configured. Every other field (`schedule`,\n`interval_seconds`, `next_run`, `last_run`, `last_success`,\n`last_run_ok`) is absent until the scheduler has populated it.\n",
 ///  "type": "object",
 ///  "required": [
 ///    "enabled",
@@ -3459,7 +3456,7 @@ impl ::std::default::Default for CreateBackupResponse {
 ///      "minimum": 0.0
 ///    },
 ///    "chunk_size": {
-///      "description": "Optional per-index override of the server-wide chunker default\n(512 bytes). Bounded to [64, 8192]; must be supplied together\nwith `chunk_overlap` (both omitted/zero means \"use the server\ndefault\"). Applied the next time this index's LiveIndex is\nopened; does not retroactively rechunk data ingested before the\noverride was set, and survives restarts and compaction.\n\nThe EFFECTIVE chunk size actually used may be smaller than this\nvalue: it is also capped by the configured embedding model's\ntoken limit (e.g. local_onnx's bundled models cap it around 512\nbytes), so no chunk is ever built that the model would silently\ntruncate. This bound is independent of the [64, 8192] range\nchecked here — it depends on which embedding model the index\nuses — so a chunk_size accepted by this validation can still be\nclamped down at chunking time.\n",
+///      "description": "Optional per-index override of the server-wide chunker default\n(512 bytes). Bounded to [64, 8192]; must be supplied together\nwith `chunk_overlap` (both omitted/zero means \"use the server\ndefault\"). Applied the next time this index's LiveIndex is\nopened; does not retroactively rechunk data ingested before the\noverride was set, and survives restarts and compaction.\n\nThe EFFECTIVE chunk size actually used may be smaller than this\nvalue: it is also capped by the configured embedding model's\ntoken limit (for example, a local_onnx model with a short input limit), so no chunk is ever built that the model would silently\ntruncate. This bound is independent of the [64, 8192] range\nchecked here — it depends on which embedding model the index\nuses — so a chunk_size accepted by this validation can still be\nclamped down at chunking time.\n",
 ///      "type": "integer",
 ///      "maximum": 8192.0,
 ///      "minimum": 64.0
@@ -3550,8 +3547,7 @@ pub struct CreateIndexRequest {
     ///
     /// The EFFECTIVE chunk size actually used may be smaller than this
     /// value: it is also capped by the configured embedding model's
-    /// token limit (e.g. local_onnx's bundled models cap it around 512
-    /// bytes), so no chunk is ever built that the model would silently
+    /// token limit (for example, a local_onnx model with a short input limit), so no chunk is ever built that the model would silently
     /// truncate. This bound is independent of the [64, 8192] range
     /// checked here — it depends on which embedding model the index
     /// uses — so a chunk_size accepted by this validation can still be
