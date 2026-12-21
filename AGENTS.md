@@ -375,7 +375,9 @@ Every fallible method returns `Result<T, graphann::Error>`. Server statuses
 map to typed variants so you can branch without parsing codes; transport /
 decode failures wrap the underlying error. `Error::is_retryable()` is
 `true` for `RateLimit`, `ServiceUnavailable`, and `Network` (the builder's
-`max_retries` already retries these with `Retry-After` honoured).
+`max_retries` already retries these with `Retry-After` honoured). The client
+does not retry a 429 with the code `quota_exceeded`, although
+`is_retryable()` returns `true` for it.
 
 ```rust
 use graphann::{Error, SearchRequest};

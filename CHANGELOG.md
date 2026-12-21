@@ -4,6 +4,19 @@ All notable changes to the `graphann` Rust SDK are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+## [0.19.1] - 2026-12-21
+
+### Changed
+
+- The vendored spec is from server commit `5c925133` (release v4.172.49). It adds the 429 `QuotaExceeded` response to two operations.
+
+### Fixed
+
+- The SDK does not retry HTTP 429 with the error code `quota_exceeded`, because a retry cannot clear a quota. It still retries other 429 responses. The error type does not change.
+- `Error::is_retryable` still returns `true` for this error, because `Error::RateLimit` does not hold the error code.
+
 ## [0.19.0] - 2026-12-20
 
 ### Added

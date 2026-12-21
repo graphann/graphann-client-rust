@@ -1309,3 +1309,45 @@ async fn live_smoke() {
     let h = client.health().await.unwrap();
     assert_eq!(h.status, Some(HealthResponseStatus::Healthy));
 }
+
+#[tokio::test]
+async fn quota_exceeded_429_on_writes_is_rate_limit() {
+    let (server, client) = fixture().await;
+    let body = json!({"error": {"code": "quota_exceeded", "message": "Documents per index quota exceeded"}});
+    for (verb, route) in [
+        ("PUT", "/v1/tenants/t_test/indexes/i_abc/resources/doc-1"),
+        ("POST", "/v1/orgs/org_demo/documents"),
+    ] {
+        Mock::given(method(verb))
+            .and(path(route))
+            .respond_with(ResponseTemplate::new(429).set_body_json(body.clone()))
+            .mount(&server)
+            .await;
+    }
+
+    let upsert: UpsertResourceRequest = serde_json::from_value(json!({"text": "alpha"})).unwrap();
+    let sync: SyncDocumentsRequest = serde_json::from_value(json!({
+        "documents": [{"resource_id": "r_1", "text": "alpha"}],
+        "shared": true,
+        "source_type": "github",
+        "user_id": "u_alice"
+    }))
+    .unwrap();
+
+    let errors = [
+        client
+            .upsert_resource("i_abc", "doc-1", upsert)
+            .await
+            .unwrap_err(),
+        client.sync_documents("org_demo", sync).await.unwrap_err(),
+    ];
+    for err in errors {
+        assert!(
+            matches!(
+                &err,
+                Error::RateLimit { message: Some(m), .. } if m == "Documents per index quota exceeded"
+            ),
+            "{err:?}"
+        );
+    }
+}

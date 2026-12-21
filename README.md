@@ -10,12 +10,12 @@ service.
 
 ## Install
 
-Install the v0.19.0 GitHub release with a tagged Git dependency. This crate
+Install the v0.19.1 GitHub release with a tagged Git dependency. This crate
 is distributed through GitHub, not crates.io.
 
 ```toml
 [dependencies]
-graphann = { git = "https://github.com/graphann/graphann-client-rust", tag = "v0.19.0" }
+graphann = { git = "https://github.com/graphann/graphann-client-rust", tag = "v0.19.1" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
@@ -203,6 +203,7 @@ the spec changed without regenerating.
   pool idle TTL out of the box.
 - Honours `Retry-After` on `429 Too Many Requests` and `503 Service
   Unavailable`.
+- Does not retry a 429 with the code `quota_exceeded`.
 - Falls back to exponential backoff with deterministic jitter on
   retryable transport / status errors.
 - Optional request-body gzip above 64 KiB, **opt-in** via

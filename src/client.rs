@@ -466,6 +466,9 @@ impl Client {
                         .map(str::to_owned);
                     let body_bytes = resp.bytes().await.unwrap_or_default();
                     let api_err = parse_api_error(&body_bytes);
+                    // A quota does not clear on retry, unlike a rate limit.
+                    let quota_exceeded = status == StatusCode::TOO_MANY_REQUESTS
+                        && api_err.as_ref().is_some_and(|e| e.code == "quota_exceeded");
                     let err = classify_error(
                         status,
                         retry_after_header.as_deref(),
@@ -473,7 +476,10 @@ impl Client {
                         &body_bytes,
                     );
 
-                    if attempt < self.inner.config.max_retries && err.is_retryable() {
+                    if attempt < self.inner.config.max_retries
+                        && err.is_retryable()
+                        && !quota_exceeded
+                    {
                         let delay = err.retry_after().unwrap_or_else(|| {
                             backoff_with_jitter(
                                 attempt,
