@@ -400,3 +400,101 @@ async fn spec_covers_the_expected_operation_count() {
     // otherwise shrink both sides of the set comparison together.
     assert_eq!(spec_operations().len(), 66);
 }
+
+/// Every operation with a tenant in the path refuses a tenant ID that a URL
+/// library would remove, and sends no request.
+#[tokio::test]
+async fn empty_and_dot_tenant_ids_are_refused_by_every_operation() {
+    let (server, client) = mock_client().await;
+    for bad in ["", ".", ".."] {
+        let client = client.with_tenant_id(bad);
+        for e in entries() {
+            // listTenantJobs takes the tenant as an argument; see the next test.
+            if e.operation_id == "listTenantJobs"
+                || !e.params.contains(&("tenantID", TENANT.to_string()))
+            {
+                continue;
+            }
+            (e.call)(client.clone()).await;
+            let got = server.received_requests().await.expect("recording on");
+            assert!(
+                got.is_empty(),
+                "{}: tenant {bad:?} was sent",
+                e.operation_id
+            );
+        }
+    }
+}
+
+#[tokio::test]
+async fn ids_stay_one_path_segment() {
+    macro_rules! calls {
+        ($c:expr, $id:expr) => {
+            [
+                ("get_tenant", $c.get_tenant($id).await.err()),
+                ("delete_tenant", $c.delete_tenant($id).await.err()),
+                (
+                    "list_tenant_jobs",
+                    $c.list_tenant_jobs($id, Default::default()).await.err(),
+                ),
+                ("get_index", $c.get_index($id).await.err()),
+                ("delete_index", $c.delete_index($id).await.err()),
+                ("clear_index", $c.clear_index($id).await.err()),
+                (
+                    "list_documents",
+                    $c.list_documents($id).try_next().await.err(),
+                ),
+                ("get_chunk", $c.get_chunk($id, 1).await.err()),
+                (
+                    "get_chunk_by_uuid",
+                    $c.get_chunk_by_uuid("i", $id).await.err(),
+                ),
+                ("revoke_api_key", $c.revoke_api_key($id).await.err()),
+                ("delete_user", $c.delete_user($id).await.err()),
+                ("delete_backup", $c.delete_backup($id).await.err()),
+                ("get_job", $c.get_job($id).await.err()),
+                ("list_user_indexes", $c.list_user_indexes("o", $id).await.err()),
+                ("list_shared_indexes", $c.list_shared_indexes($id).await.err()),
+                ("delete_llm_settings", $c.delete_llm_settings($id).await.err()),
+                (
+                    "upsert_resource",
+                    $c.upsert_resource("i", $id, body(json!({"text": "a"})))
+                        .await
+                        .err(),
+                ),
+            ]
+        };
+    }
+
+    let (server, client) = mock_client().await;
+    for bad in ["", ".", ".."] {
+        for (name, err) in calls!(client, bad) {
+            let err = err.unwrap_or_else(|| panic!("{name} accepted {bad:?}"));
+            assert!(err.to_string().contains("URL path"), "{name}: {err}");
+        }
+    }
+    assert!(server.received_requests().await.unwrap().is_empty());
+
+    let ids = [
+        ("#", "%23"),
+        ("?", "%3F"),
+        ("/", "%2F"),
+        ("../", "..%2F"),
+        ("../../t_2", "..%2F..%2Ft_2"),
+        ("%2e%2e", "%252e%252e"),
+    ];
+    for (id, escaped) in ids {
+        let names = calls!(client, id).map(|(name, _)| name);
+        let sent = server.received_requests().await.unwrap();
+        server.reset().await;
+        Mock::given(any())
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({})))
+            .mount(&server)
+            .await;
+        assert_eq!(sent.len(), names.len(), "{id:?}");
+        for (name, req) in names.iter().zip(&sent) {
+            let segments: Vec<_> = req.url.path().split('/').collect();
+            assert!(segments.contains(&escaped), "{name}: {}", req.url.path());
+        }
+    }
+}

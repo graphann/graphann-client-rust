@@ -1,7 +1,6 @@
-//! Coverage for the routes, fields and enum values added when the SDK was
-//! re-synced with the server: tenant quota, admin api-key status, admin
-//! backup listing and schedule status, plus the request/response fields and
-//! typed responses that had drifted from the spec.
+//! Coverage for tenant quota, admin api-key status, admin backup listing and
+//! schedule status, plus request/response fields, enum values and typed
+//! responses.
 
 mod common;
 
@@ -364,6 +363,7 @@ async fn restore_backup_sends_name() {
             RestoreBackupRequest {
                 dest_index: "i_new".into(),
                 name: Some("Restored".into()),
+                apply_later_deletes: None,
             },
         )
         .await
@@ -625,7 +625,7 @@ fn api_error_body_keeps_code_as_string() {
     assert_eq!(e.code, "insufficient_storage");
 }
 
-// --- typed responses that used to be untyped or mismatched -------------------
+// --- typed responses ---------------------------------------------------------
 
 #[tokio::test]
 async fn delete_tenant_decodes_body() {

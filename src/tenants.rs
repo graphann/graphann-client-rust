@@ -16,8 +16,8 @@ impl Client {
             .await
     }
 
-    /// `POST /v1/tenants`. Creates a new tenant. Pass an `id` on the
-    /// request to make the call idempotent.
+    /// `POST /v1/tenants`. Creates a new tenant. An existing `id` returns that
+    /// tenant to a node admin and `Error::Conflict` to other callers.
     pub async fn create_tenant(&self, req: CreateTenantRequest) -> Result<TenantResponse, Error> {
         self.request_json(Method::POST, "v1/tenants", Some(&req))
             .await

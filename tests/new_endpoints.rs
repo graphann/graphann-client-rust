@@ -1,7 +1,6 @@
-//! Coverage for the nine routes that were missing from the SDK before it
-//! was generated from the OpenAPI spec: backups (list/create/delete/
-//! restore), batch search, compact-all, license status, license audit, and
-//! the admin embed-space report.
+//! Coverage for backups (list/create/delete/restore), batch search,
+//! compact-all, license status, license audit, and the admin embed-space
+//! report.
 //!
 //! Each test asserts the method reaches the exact path the spec declares and
 //! decodes the spec's response schema.
@@ -10,7 +9,7 @@ mod common;
 
 use graphann::{
     BatchSearchRequest, EmbedSpaceAdminResponsePolicy, LicenseStatusState, RestoreBackupRequest,
-    SearchRequest,
+    RestoreBackupResponseLaterDeletes, SearchRequest,
 };
 use serde_json::json;
 use wiremock::matchers::{body_json, method, path, query_param};
@@ -93,11 +92,49 @@ async fn restore_backup_sends_dest_index() {
             RestoreBackupRequest {
                 dest_index: "i_restored".into(),
                 name: None,
+                apply_later_deletes: None,
             },
         )
         .await
         .unwrap();
     assert_eq!(resp.index_id, Some("i_restored".to_string()));
+}
+
+#[tokio::test]
+async fn restore_backup_applies_later_deletes() {
+    let (server, client) = fixture().await;
+    Mock::given(method("POST"))
+        .and(path("/v1/tenants/t_test/backups/b_1/restore"))
+        .and(body_json(
+            json!({"dest_index": "i_restored", "apply_later_deletes": true}),
+        ))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "status": "restored",
+            "index_id": "i_restored",
+            "later_deletes": "applied",
+            "warning": "w",
+            "deleted_ids": 3
+        })))
+        .mount(&server)
+        .await;
+
+    let resp = client
+        .restore_backup(
+            "b_1",
+            RestoreBackupRequest {
+                dest_index: "i_restored".into(),
+                name: None,
+                apply_later_deletes: Some(true),
+            },
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        resp.later_deletes,
+        Some(RestoreBackupResponseLaterDeletes::Applied)
+    );
+    assert_eq!(resp.warning.as_deref(), Some("w"));
+    assert_eq!(resp.deleted_ids, Some(3));
 }
 
 #[tokio::test]

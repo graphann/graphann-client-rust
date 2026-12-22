@@ -106,31 +106,7 @@ impl Client {
             path_segment(org_id),
             path_segment(user_id)
         );
-        self.request_results_json(Method::POST, &path, Some(&req))
-            .await
-    }
-
-    /// Like `request_json`, for the responses whose `results` older servers
-    /// send as `null` when nothing matches. The generated `Vec` field accepts an
-    /// absent key but not `null`, and the generated file must not be edited.
-    async fn request_results_json<B, T>(
-        &self,
-        method: Method,
-        path: &str,
-        body: Option<&B>,
-    ) -> Result<T, Error>
-    where
-        B: serde::Serialize + ?Sized,
-        T: serde::de::DeserializeOwned,
-    {
-        let bytes = self.send_json(method, path, body).await?;
-        let mut value: serde_json::Value = serde_json::from_slice(&bytes)?;
-        if let Some(obj) = value.as_object_mut() {
-            if obj.get("results").is_some_and(serde_json::Value::is_null) {
-                obj.remove("results");
-            }
-        }
-        Ok(serde_json::from_value(value)?)
+        self.request_json(Method::POST, &path, Some(&req)).await
     }
 
     async fn cached_search(&self, path: &str, req: SearchRequest) -> Result<SearchResponse, Error> {
@@ -167,7 +143,7 @@ impl Client {
             let result = sf
                 .do_call(key, || async move {
                     client
-                        .request_results_json::<_, SearchResponse>(
+                        .request_json::<_, SearchResponse>(
                             Method::POST,
                             &path_owned,
                             Some(&req_for_call),
@@ -186,9 +162,7 @@ impl Client {
             };
         }
 
-        let resp: SearchResponse = self
-            .request_results_json(Method::POST, path, Some(&req))
-            .await?;
+        let resp: SearchResponse = self.request_json(Method::POST, path, Some(&req)).await?;
         if self.cache().is_some() {
             self.cache_search(generation, cache_key, Arc::new(resp.clone()));
         }

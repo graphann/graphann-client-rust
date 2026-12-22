@@ -90,6 +90,7 @@ pub struct AddDocumentsRequest {
     /// per-batch save behavior.
     #[serde(default)]
     pub defer_save: bool,
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub documents: ::std::vec::Vec<Document>,
 }
 impl ::std::convert::From<&AddDocumentsRequest> for AddDocumentsRequest {
@@ -146,6 +147,7 @@ pub struct AddDocumentsResponse {
     /// STRINGS -- earlier revisions of this document typed them as
     /// integers, which no server has ever sent.
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub chunk_ids: ::std::vec::Vec<::std::string::String>,
     /// Present only when the server minted external IDs during this
     /// ingest. A sharded index requires an external ID per document (it
@@ -154,6 +156,7 @@ pub struct AddDocumentsResponse {
     /// unsharded ingests and for sharded ingests where the client
     /// supplied every ID.
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub external_ids: ::std::vec::Vec<::std::string::String>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub index_id: ::std::option::Option<::std::string::String>,
@@ -167,6 +170,7 @@ pub struct AddDocumentsResponse {
     /// will silently truncate it at the model's token limit. Chunk
     /// documents before embedding them to avoid this.
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub warnings: ::std::vec::Vec<::std::string::String>,
 }
 impl ::std::convert::From<&AddDocumentsResponse> for AddDocumentsResponse {
@@ -219,6 +223,7 @@ impl ::std::default::Default for AddDocumentsResponse {
 /// </details>
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct AdminBackupList {
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub backups: ::std::vec::Vec<AdminBackupRow>,
     ///Opaque cursor for the next page. Empty on the last page.
     pub next_cursor: ::std::string::String,
@@ -362,8 +367,10 @@ pub struct AdminCleanupResponse {
     pub min_age: ::std::string::String,
     ///Absolute paths of abandoned re-embed spill directories removed (or, under dry_run, that would be removed).
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub reembed_spills: ::std::vec::Vec<::std::string::String>,
     ///Absolute paths removed (or, under dry_run, that would be removed).
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub removed: ::std::vec::Vec<::std::string::String>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub stale_files: ::std::option::Option<CleanupStaleFiles>,
@@ -721,6 +728,7 @@ pub struct ApiKeyStatusResponse {
     /// Scoped to the caller: every tenant for a node admin, only the
     /// caller's own tenant for a tenant-authenticated caller, or
     /// every tenant except keyed ones for an anonymous caller.
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub tenants: ::std::vec::Vec<ApiKeyStatusTenantRow>,
 }
 impl ::std::convert::From<&ApiKeyStatusResponse> for ApiKeyStatusResponse {
@@ -871,6 +879,7 @@ impl ::std::default::Default for BackupChunkInfo {
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct BackupManifest {
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub chunks: ::std::vec::Vec<BackupChunkInfo>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub created_at: ::std::option::Option<::chrono::DateTime<::chrono::offset::Utc>>,
@@ -943,6 +952,7 @@ pub struct BackupMeta {
         default,
         skip_serializing_if = ":: std :: collections :: HashMap::is_empty"
     )]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub labels: ::std::collections::HashMap<::std::string::String, ::std::string::String>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub tenant_id: ::std::option::Option<::std::string::String>,
@@ -1188,6 +1198,7 @@ impl ::std::default::Default for BackupSummary {
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct BatchSearchRequest {
     ///Up to 128 independent queries, each valid on its own against `/search`.
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub queries: ::std::vec::Vec<SearchRequest>,
 }
 impl ::std::convert::From<&BatchSearchRequest> for BatchSearchRequest {
@@ -1218,6 +1229,7 @@ impl ::std::convert::From<&BatchSearchRequest> for BatchSearchRequest {
 pub struct BatchSearchResponse {
     ///One entry per request query, in the same order.
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub responses: ::std::vec::Vec<BatchSearchResult>,
 }
 impl ::std::convert::From<&BatchSearchResponse> for BatchSearchResponse {
@@ -1289,6 +1301,7 @@ pub struct BatchSearchResult {
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub min_score_applied: ::std::option::Option<bool>,
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub results: ::std::vec::Vec<SearchResult>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub total: ::std::option::Option<i64>,
@@ -1337,6 +1350,7 @@ impl ::std::default::Default for BatchSearchResult {
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct BulkDeleteByExternalIDsRequest {
     ///Client-provided external IDs to delete.
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub external_ids: ::std::vec::Vec<::std::string::String>,
 }
 impl ::std::convert::From<&BulkDeleteByExternalIDsRequest> for BulkDeleteByExternalIDsRequest {
@@ -1381,6 +1395,7 @@ pub struct BulkDeleteByExternalIDsResponse {
         default,
         skip_serializing_if = ":: std :: collections :: HashMap::is_empty"
     )]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub deleted_per_id: ::std::collections::HashMap<::std::string::String, i64>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub documents_deleted: ::std::option::Option<i64>,
@@ -1426,6 +1441,7 @@ impl ::std::default::Default for BulkDeleteByExternalIDsResponse {
 /// </details>
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct BulkDeleteDocumentsRequest {
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub document_ids: ::std::vec::Vec<i64>,
 }
 impl ::std::convert::From<&BulkDeleteDocumentsRequest> for BulkDeleteDocumentsRequest {
@@ -1470,6 +1486,7 @@ pub struct BulkDeleteDocumentsResponse {
         default,
         skip_serializing_if = ":: std :: collections :: HashMap::is_empty"
     )]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub deleted_per_doc: ::std::collections::HashMap<::std::string::String, i64>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub documents_deleted: ::std::option::Option<i64>,
@@ -1659,6 +1676,7 @@ pub struct CleanupStaleFiles {
     ///Number of stale-looking files kept because a running or resumable transfer uses their directory.
     pub protected: i64,
     ///Absolute paths removed (or, under dry_run, that would be removed).
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub removed: ::std::vec::Vec<::std::string::String>,
 }
 impl ::std::convert::From<&CleanupStaleFiles> for CleanupStaleFiles {
@@ -2176,8 +2194,10 @@ impl ::std::convert::From<&ClusterIndexCounts> for ClusterIndexCounts {
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct ClusterJobs {
     ///The jobs of every node that answered, newest first.
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub jobs: ::std::vec::Vec<ClusterJobsJobsItem>,
     ///Nodes that did not answer or sent an unreadable answer.
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub nodes_down: ::std::vec::Vec<::std::string::String>,
     ///Number of nodes that answered.
     pub nodes_ok: i64,
@@ -2623,11 +2643,13 @@ pub struct ClusterShardView {
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub primary: ::std::option::Option<::std::string::String>,
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub replicas: ::std::vec::Vec<::std::string::String>,
     #[serde(
         default,
         skip_serializing_if = ":: std :: collections :: HashMap::is_empty"
     )]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub zone_placement: ::std::collections::HashMap<::std::string::String, ::std::string::String>,
 }
 impl ::std::convert::From<&ClusterShardView> for ClusterShardView {
@@ -2692,11 +2714,13 @@ pub struct CompactAllResponse {
     pub message: ::std::option::Option<::std::string::String>,
     ///IDs of indexes newly scheduled by this request.
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub queued: ::std::vec::Vec<::std::string::String>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub queued_count: ::std::option::Option<i64>,
     ///Indexes already queued or in flight, skipped rather than re-queued.
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub skipped: ::std::vec::Vec<CompactAllSkipped>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub skipped_count: ::std::option::Option<i64>,
@@ -2803,6 +2827,7 @@ pub struct CompactResponse {
     /// index itself. Absent when this node hosts no sibling shard of
     /// the index.
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub shards: ::std::vec::Vec<::std::string::String>,
     /// Always `compacting`, never `compacted`: compaction runs in the
     /// background and nothing has been merged when this returns. Track
@@ -3380,7 +3405,7 @@ impl ::std::convert::TryFrom<::std::string::String> for CreateApiKeyRequestRole 
 ///}
 /// ```
 /// </details>
-#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone)]
 pub struct CreateApiKeyResponse {
     pub created_at: ::chrono::DateTime<::chrono::offset::Utc>,
     ///Stable key identifier (e.g. `k_abc123`).
@@ -3945,6 +3970,7 @@ impl ::std::convert::TryFrom<::std::string::String> for DeleteBackupResponseStat
 /// </details>
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct DeleteChunksRequest {
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub chunk_ids: ::std::vec::Vec<i64>,
 }
 impl ::std::convert::From<&DeleteChunksRequest> for DeleteChunksRequest {
@@ -4182,6 +4208,7 @@ pub struct Document {
     /// request carries a vector, ingest skips internal embedding
     /// and inserts the vectors directly.
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub vector: ::std::vec::Vec<f32>,
     /// The same embedding as `vector`, base64-encoded little-endian
     /// float32 (numpy `astype('<f4').tobytes()` /
@@ -4267,8 +4294,10 @@ pub struct EmbedSpaceAdminResponse {
         default,
         skip_serializing_if = ":: std :: collections :: HashMap::is_empty"
     )]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub counts: ::std::collections::HashMap<::std::string::String, i64>,
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub indexes: ::std::vec::Vec<EmbedSpaceIndexRow>,
     /// Fleet-level mismatch policy resolved from
     /// GRAPHANN_EMBEDDER_MISMATCH_POLICY. Global only -- per-index
@@ -4711,6 +4740,7 @@ impl ::std::convert::From<&ExternalChunkerRequest> for ExternalChunkerRequest {
 /// </details>
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct ExternalChunkerResponse {
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub chunks: ::std::vec::Vec<ExternalChunkerResponseChunksItem>,
 }
 impl ::std::convert::From<&ExternalChunkerResponse> for ExternalChunkerResponse {
@@ -4956,6 +4986,7 @@ impl ::std::default::Default for GetDocumentChunk {
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct GetDocumentResponse {
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub chunks: ::std::vec::Vec<GetDocumentChunk>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub document_id: ::std::option::Option<i64>,
@@ -5114,6 +5145,7 @@ impl ::std::convert::TryFrom<::std::string::String> for HealthResponseStatus {
 /// </details>
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct ImportDocumentsRequest {
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub documents: ::std::vec::Vec<Document>,
 }
 impl ::std::convert::From<&ImportDocumentsRequest> for ImportDocumentsRequest {
@@ -5160,6 +5192,7 @@ impl ::std::convert::From<&ImportDocumentsRequest> for ImportDocumentsRequest {
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct ImportDocumentsResponse {
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub document_ids: ::std::vec::Vec<i64>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub imported: ::std::option::Option<i64>,
@@ -5493,6 +5526,7 @@ pub struct IndexInfo {
         default,
         skip_serializing_if = ":: std :: collections :: HashMap::is_empty"
     )]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub metadata: ::std::collections::HashMap<::std::string::String, ::std::string::String>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub name: ::std::option::Option<::std::string::String>,
@@ -6293,6 +6327,7 @@ impl ::std::convert::TryFrom<::std::string::String> for JobKind {
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct JobListResponse {
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub jobs: ::std::vec::Vec<Job>,
     ///Cursor to pass back as `?cursor=` for the next page.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
@@ -6749,6 +6784,7 @@ impl ::std::convert::TryFrom<::std::string::String> for LicenseStatusState {
 /// </details>
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct ListApiKeysResponse {
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub api_keys: ::std::vec::Vec<ApiKeyListItem>,
 }
 impl ::std::convert::From<&ListApiKeysResponse> for ListApiKeysResponse {
@@ -6777,6 +6813,7 @@ impl ::std::convert::From<&ListApiKeysResponse> for ListApiKeysResponse {
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct ListBackupsResponse {
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub backups: ::std::vec::Vec<BackupSummary>,
 }
 impl ::std::convert::From<&ListBackupsResponse> for ListBackupsResponse {
@@ -6817,6 +6854,7 @@ pub struct ListClusterNodesResponse {
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub leader: ::std::option::Option<::std::string::String>,
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub nodes: ::std::vec::Vec<ClusterNodeView>,
 }
 impl ::std::convert::From<&ListClusterNodesResponse> for ListClusterNodesResponse {
@@ -6860,6 +6898,7 @@ pub struct ListClusterShardsResponse {
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub rf: ::std::option::Option<i64>,
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub shards: ::std::vec::Vec<ClusterShardView>,
 }
 impl ::std::convert::From<&ListClusterShardsResponse> for ListClusterShardsResponse {
@@ -6947,6 +6986,7 @@ impl ::std::default::Default for ListDocumentEntry {
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct ListDocumentsResponse {
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub documents: ::std::vec::Vec<ListDocumentEntry>,
     ///Cursor to pass back as `?cursor=` for the next page. Absent on the last page.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
@@ -6989,6 +7029,7 @@ impl ::std::default::Default for ListDocumentsResponse {
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct ListIndexesResponse {
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub indexes: ::std::vec::Vec<IndexInfo>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub total: ::std::option::Option<i64>,
@@ -7030,6 +7071,7 @@ impl ::std::default::Default for ListIndexesResponse {
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct ListTenantsResponse {
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub tenants: ::std::vec::Vec<TenantListEntry>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub total: ::std::option::Option<i64>,
@@ -7294,7 +7336,7 @@ impl ::std::default::Default for LiveStatsResponse {
 ///}
 /// ```
 /// </details>
-#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone)]
 pub struct LlmSettings {
     /// On read this field is masked (`***` + last four characters).
     /// On write a masked sentinel preserves the existing key.
@@ -7370,7 +7412,7 @@ impl ::std::default::Default for LlmSettings {
 ///}
 /// ```
 /// </details>
-#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone)]
 pub struct LlmSettingsPatch {
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub api_key: ::std::option::Option<::std::string::String>,
@@ -7653,6 +7695,7 @@ pub struct MultiSearchRequest {
     /// Filter by source types (e.g. `["github", "slack"]`). Empty
     /// searches all discovered sources.
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub sources: ::std::vec::Vec<::std::string::String>,
     ///Unix timestamp -- only return results created after this time.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
@@ -7700,6 +7743,7 @@ pub struct MultiSearchResponse {
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub query: ::std::option::Option<::std::string::String>,
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub results: ::std::vec::Vec<MultiSearchResult>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub total: ::std::option::Option<i64>,
@@ -7841,6 +7885,7 @@ impl ::std::default::Default for MultiSearchResult {
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct OrgIndexListResponse {
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub indexes: ::std::vec::Vec<IndexInfo>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub org_id: ::std::option::Option<::std::string::String>,
@@ -7934,6 +7979,7 @@ impl ::std::default::Default for PendingStatusResponse {
 pub struct ProcessPendingResponse {
     ///store.ChunkID values -- strings, as in AddDocumentsResponse.
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub chunk_ids: ::std::vec::Vec<::std::string::String>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub chunks_created: ::std::option::Option<i64>,
@@ -8238,6 +8284,10 @@ impl ::std::default::Default for RelatedHop {
 ///    "dest_index"
 ///  ],
 ///  "properties": {
+///    "apply_later_deletes": {
+///      "description": "Also remove from the restored index the document IDs that the source index no longer holds.\nThe server cannot do this when the source index is gone, was created after the backup, or\nwhen it runs with --raft. The restore still succeeds and `later_deletes` is `not_applied`.\n",
+///      "type": "boolean"
+///    },
 ///    "dest_index": {
 ///      "description": "Must be a new, unused index id -- restore creates it and refuses to overwrite an existing index (index ids are global across tenants).",
 ///      "type": "string"
@@ -8252,6 +8302,11 @@ impl ::std::default::Default for RelatedHop {
 /// </details>
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct RestoreBackupRequest {
+    /// Also remove from the restored index the document IDs that the source index no longer holds.
+    /// The server cannot do this when the source index is gone, was created after the backup, or
+    /// when it runs with --raft. The restore still succeeds and `later_deletes` is `not_applied`.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub apply_later_deletes: ::std::option::Option<bool>,
     ///Must be a new, unused index id -- restore creates it and refuses to overwrite an existing index (index ids are global across tenants).
     pub dest_index: ::std::string::String,
     ///Display name for the restored index. Defaults to "<source name> (restored)" when omitted.
@@ -8271,14 +8326,29 @@ impl ::std::convert::From<&RestoreBackupRequest> for RestoreBackupRequest {
 ///{
 ///  "type": "object",
 ///  "properties": {
+///    "deleted_ids": {
+///      "description": "Number of document IDs removed by apply_later_deletes.",
+///      "type": "integer"
+///    },
 ///    "index_id": {
 ///      "type": "string"
+///    },
+///    "later_deletes": {
+///      "type": "string",
+///      "enum": [
+///        "applied",
+///        "not_applied"
+///      ]
 ///    },
 ///    "status": {
 ///      "type": "string",
 ///      "enum": [
 ///        "restored"
 ///      ]
+///    },
+///    "warning": {
+///      "description": "Always set. States what the restored index can hold that was deleted or changed after the backup.",
+///      "type": "string"
 ///    }
 ///  }
 ///}
@@ -8286,10 +8356,18 @@ impl ::std::convert::From<&RestoreBackupRequest> for RestoreBackupRequest {
 /// </details>
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct RestoreBackupResponse {
+    ///Number of document IDs removed by apply_later_deletes.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub deleted_ids: ::std::option::Option<i64>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub index_id: ::std::option::Option<::std::string::String>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub later_deletes: ::std::option::Option<RestoreBackupResponseLaterDeletes>,
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub status: ::std::option::Option<RestoreBackupResponseStatus>,
+    ///Always set. States what the restored index can hold that was deleted or changed after the backup.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub warning: ::std::option::Option<::std::string::String>,
 }
 impl ::std::convert::From<&RestoreBackupResponse> for RestoreBackupResponse {
     fn from(value: &RestoreBackupResponse) -> Self {
@@ -8299,9 +8377,89 @@ impl ::std::convert::From<&RestoreBackupResponse> for RestoreBackupResponse {
 impl ::std::default::Default for RestoreBackupResponse {
     fn default() -> Self {
         Self {
+            deleted_ids: Default::default(),
             index_id: Default::default(),
+            later_deletes: Default::default(),
             status: Default::default(),
+            warning: Default::default(),
         }
+    }
+}
+///`RestoreBackupResponseLaterDeletes`
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "type": "string",
+///  "enum": [
+///    "applied",
+///    "not_applied"
+///  ]
+///}
+/// ```
+/// </details>
+#[derive(
+    ::serde::Deserialize,
+    ::serde::Serialize,
+    Clone,
+    Copy,
+    Debug,
+    Eq,
+    Hash,
+    Ord,
+    PartialEq,
+    PartialOrd,
+)]
+pub enum RestoreBackupResponseLaterDeletes {
+    #[serde(rename = "applied")]
+    Applied,
+    #[serde(rename = "not_applied")]
+    NotApplied,
+}
+impl ::std::convert::From<&Self> for RestoreBackupResponseLaterDeletes {
+    fn from(value: &RestoreBackupResponseLaterDeletes) -> Self {
+        value.clone()
+    }
+}
+impl ::std::fmt::Display for RestoreBackupResponseLaterDeletes {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        match *self {
+            Self::Applied => f.write_str("applied"),
+            Self::NotApplied => f.write_str("not_applied"),
+        }
+    }
+}
+impl ::std::str::FromStr for RestoreBackupResponseLaterDeletes {
+    type Err = self::error::ConversionError;
+    fn from_str(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        match value {
+            "applied" => Ok(Self::Applied),
+            "not_applied" => Ok(Self::NotApplied),
+            _ => Err("invalid value".into()),
+        }
+    }
+}
+impl ::std::convert::TryFrom<&str> for RestoreBackupResponseLaterDeletes {
+    type Error = self::error::ConversionError;
+    fn try_from(value: &str) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<&::std::string::String> for RestoreBackupResponseLaterDeletes {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: &::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
+    }
+}
+impl ::std::convert::TryFrom<::std::string::String> for RestoreBackupResponseLaterDeletes {
+    type Error = self::error::ConversionError;
+    fn try_from(
+        value: ::std::string::String,
+    ) -> ::std::result::Result<Self, self::error::ConversionError> {
+        value.parse()
     }
 }
 ///`RestoreBackupResponseStatus`
@@ -8444,11 +8602,13 @@ pub struct SearchFilter {
         default,
         skip_serializing_if = ":: std :: collections :: HashMap::is_empty"
     )]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub equals: ::std::collections::HashMap<::std::string::String, ::std::string::String>,
     /// Removes chunks whose external ID is in this list. Use case:
     /// strip well-known synthetic docs (e.g. "__seed__") from
     /// results.
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub exclude_external_ids: ::std::vec::Vec<::std::string::String>,
     /// Requires each key to match the chunk's sidecar metadata.
     /// Keys absent from the chunk's sidecar fail the filter, except
@@ -8508,6 +8668,7 @@ pub struct SearchFilter {
     /// Filter results to only include chunks from these repository IDs.
     /// If empty, no filtering is applied.
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub repo_ids: ::std::vec::Vec<::std::string::String>,
 }
 impl ::std::convert::From<&SearchFilter> for SearchFilter {
@@ -8771,6 +8932,7 @@ pub struct SearchRequest {
     /// exclusive with `vector_b64` -- set one or the other, never
     /// both.
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub vector: ::std::vec::Vec<f32>,
     /// The query vector as base64-encoded little-endian float32,
     /// the same encoding accepted on ingest -- an alternative to
@@ -9059,6 +9221,7 @@ pub struct SearchResponse {
     pub context: ::std::option::Option<ContextInfo>,
     ///Identifiers of degraded shards, when present.
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub degraded_shards: ::std::vec::Vec<::std::string::String>,
     /// Set by a related walk: true when no path the walk left unexplored
     /// can score above its k-th result, so the top k are the best paths
@@ -9085,6 +9248,7 @@ pub struct SearchResponse {
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub rerank_applied: ::std::option::Option<bool>,
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub results: ::std::vec::Vec<SearchResult>,
     ///Shards that returned complete results.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
@@ -9216,6 +9380,7 @@ pub struct SearchResult {
     /// `text` that best match the query, in text order. Absent for a
     /// vector query or when no sentence shares a query term.
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub cite: ::std::vec::Vec<Citation>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub direct_score: ::std::option::Option<f32>,
@@ -9231,6 +9396,7 @@ pub struct SearchResult {
     /// product of the path's hop scores. A path of one hop marks a direct
     /// related document that fills a walk on a small index.
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub path: ::std::vec::Vec<RelatedHop>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub rerank_score: ::std::option::Option<f32>,
@@ -9367,6 +9533,7 @@ impl ::std::convert::From<&SearchResultMetadata> for SearchResultMetadata {
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct SharedIndexListResponse {
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub indexes: ::std::vec::Vec<IndexInfo>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub org_id: ::std::option::Option<::std::string::String>,
@@ -9433,7 +9600,7 @@ impl ::std::default::Default for SharedIndexListResponse {
 ///}
 /// ```
 /// </details>
-#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone)]
 pub struct SwitchEmbeddingModelRequest {
     /// Optional API key for the destination backend. Carried in
     /// memory only — never echoed back in the job JSON.
@@ -9778,6 +9945,7 @@ pub struct SyncDocumentInput {
         default,
         skip_serializing_if = ":: std :: collections :: HashMap::is_empty"
     )]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub metadata: ::std::collections::HashMap<::std::string::String, ::std::string::String>,
     /// Deduplication key. Required when `shared` is true.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
@@ -9841,6 +10009,7 @@ impl ::std::default::Default for SyncDocumentInput {
 /// </details>
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct SyncDocumentsRequest {
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub documents: ::std::vec::Vec<SyncDocumentInput>,
     /// When true, documents are added to a shared org-level index with
     /// deduplication by `resource_id`. When false, documents go to the
@@ -10257,6 +10426,7 @@ pub struct TenantListEntry {
         default,
         skip_serializing_if = ":: std :: collections :: HashMap::is_empty"
     )]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub metadata: ::std::collections::HashMap<::std::string::String, ::std::string::String>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub name: ::std::option::Option<::std::string::String>,
@@ -11177,6 +11347,7 @@ pub struct UpsertResourceRequest {
         default,
         skip_serializing_if = ":: std :: collections :: HashMap::is_empty"
     )]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
     pub metadata: ::std::collections::HashMap<::std::string::String, ::std::string::String>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub owner_user_id: ::std::option::Option<::std::string::String>,
@@ -11350,5 +11521,51 @@ pub mod defaults {
         <T as ::std::convert::TryFrom<u64>>::Error: ::std::fmt::Debug,
     {
         T::try_from(V).unwrap()
+    }
+}
+impl ::std::fmt::Debug for CreateApiKeyResponse {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.debug_struct("CreateApiKeyResponse")
+            .field("created_at", &self.created_at)
+            .field("id", &self.id)
+            .field("name", &self.name)
+            .field("plaintext", &"<redacted>")
+            .field("user_id", &self.user_id)
+            .finish()
+    }
+}
+impl ::std::fmt::Debug for LlmSettings {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.debug_struct("LlmSettings")
+            .field("api_key", &self.api_key.as_ref().map(|_| "<redacted>"))
+            .field("base_url", &self.base_url)
+            .field("max_tokens", &self.max_tokens)
+            .field("model", &self.model)
+            .field("provider", &self.provider)
+            .field("temperature", &self.temperature)
+            .finish()
+    }
+}
+impl ::std::fmt::Debug for LlmSettingsPatch {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.debug_struct("LlmSettingsPatch")
+            .field("api_key", &self.api_key.as_ref().map(|_| "<redacted>"))
+            .field("base_url", &self.base_url)
+            .field("max_tokens", &self.max_tokens)
+            .field("model", &self.model)
+            .field("provider", &self.provider)
+            .field("temperature", &self.temperature)
+            .finish()
+    }
+}
+impl ::std::fmt::Debug for SwitchEmbeddingModelRequest {
+    fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+        f.debug_struct("SwitchEmbeddingModelRequest")
+            .field("api_key", &self.api_key.as_ref().map(|_| "<redacted>"))
+            .field("dimension", &self.dimension)
+            .field("embedding_backend", &self.embedding_backend)
+            .field("endpoint_override", &self.endpoint_override)
+            .field("model", &self.model)
+            .finish()
     }
 }

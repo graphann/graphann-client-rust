@@ -172,6 +172,8 @@ impl_blocking_methods! {
     pub fn run_admin_gc(&self) -> Result<AdminGcResponse, Error> => run_admin_gc;
     /// Sync wrapper for [`crate::Client::get_chunk`].
     pub fn get_chunk(&self, index_id: &str, chunk_id: i64) -> Result<Chunk, Error> => get_chunk;
+    /// Sync wrapper for [`crate::Client::get_chunk_by_uuid`].
+    pub fn get_chunk_by_uuid(&self, index_id: &str, chunk_uuid: &str) -> Result<Chunk, Error> => get_chunk_by_uuid;
     /// Sync wrapper for [`crate::Client::delete_chunks`].
     pub fn delete_chunks(&self, index_id: &str, chunk_ids: Vec<i64>) -> Result<DeleteChunksResponse, Error> => delete_chunks;
 

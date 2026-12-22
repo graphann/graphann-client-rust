@@ -508,7 +508,7 @@ mod validation {
 }
 
 mod null_results {
-    //! Servers before the GRAPH-392 fix send `"results": null` for a search, a
+    //! Servers before v4.151.90 send `"results": null` for a search, a
     //! one-hop related search and an org multi-search with no hits.
 
     use graphann::{MultiSearchRequest, SearchRequest};

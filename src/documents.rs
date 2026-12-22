@@ -153,7 +153,8 @@ impl Client {
     }
 
     /// `GET /v1/tenants/{tenantID}/indexes/{indexID}/chunks/{chunkID}` —
-    /// fetch a single chunk by its numeric id.
+    /// fetch a single chunk by its numeric id. Use
+    /// [`Client::get_chunk_by_uuid`] for the UUID that ingest returns.
     ///
     /// Returns [`crate::Error::NotFound`] when the chunk has been
     /// tombstoned or never existed.
@@ -164,6 +165,30 @@ impl Client {
             path_segment(tenant),
             path_segment(index_id),
             chunk_id
+        );
+        self.request_json(Method::GET, &path, Option::<&()>::None)
+            .await
+    }
+
+    /// [`Client::get_chunk`] for a chunk UUID from
+    /// `AddDocumentsResponse::chunk_ids`.
+    ///
+    /// The `chunk_id` of the response is the integer id. A UUID stops working
+    /// when the server compacts the chunk: the call then returns
+    /// [`crate::Error::NotFound`]. On a sharded index it can also return
+    /// `NotFound` when another node holds the chunk. Servers before v4.174.24
+    /// answer 400 to a UUID.
+    pub async fn get_chunk_by_uuid(
+        &self,
+        index_id: &str,
+        chunk_uuid: &str,
+    ) -> Result<Chunk, Error> {
+        let tenant = self.require_tenant()?;
+        let path = format!(
+            "v1/tenants/{}/indexes/{}/chunks/{}",
+            path_segment(tenant),
+            path_segment(index_id),
+            path_segment(chunk_uuid)
         );
         self.request_json(Method::GET, &path, Option::<&()>::None)
             .await

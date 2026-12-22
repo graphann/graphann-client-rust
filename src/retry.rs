@@ -1,11 +1,11 @@
 //! Retry / backoff helpers.
 //!
-//! Mirrors the server's documented behaviour: honour `Retry-After` exactly
-//! when present, otherwise use exponential backoff with jitter.
+//! Honour `Retry-After` when present, otherwise use exponential backoff with
+//! jitter.
 
 use std::time::Duration;
 
-/// Compute an exponential backoff delay with full jitter.
+/// Compute an exponential backoff delay with jitter.
 ///
 /// `attempt` is 0-indexed (0 → first retry). The returned duration is bounded
 /// by `cap` and uses 50% deterministic / 50% pseudo-random jitter computed

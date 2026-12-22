@@ -1,9 +1,8 @@
 //! Official Rust SDK for the [GraphANN](https://graphann.com) vector database.
 //!
-//! GraphANN is a storage-efficient vector database built on the LEANN
-//! (Low-storage Embedding Approximate Nearest Neighbor) algorithm. This crate
-//! provides an idiomatic, async-by-default client for every public HTTP route
-//! the server exposes.
+//! GraphANN is a storage-efficient vector database that recomputes embeddings
+//! on demand. This crate provides an idiomatic, async-by-default client for
+//! every public HTTP route the server exposes.
 //!
 //! # Quick start
 //!
@@ -63,6 +62,7 @@ mod agents_doctest {}
 mod cache;
 mod client;
 mod error;
+mod null;
 mod pagination;
 mod retry;
 mod singleflight;

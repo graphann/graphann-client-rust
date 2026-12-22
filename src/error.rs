@@ -123,7 +123,7 @@ pub struct ApiError {
     pub details: Option<serde_json::Value>,
 }
 
-/// Stable error codes the server emits. Mirrors `internal/server/errors.go`.
+/// Stable error codes from the `error.code` field of an API error response.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ErrorCode {
     /// Internal error.

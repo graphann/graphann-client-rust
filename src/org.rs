@@ -1,9 +1,7 @@
 //! Org-scoped methods on [`crate::Client`].
 //!
-//! These routes live under `/v1/orgs/{orgID}/...` and are wired by the
-//! server when the operator installs `OrgHandlers` (see
-//! `internal/server/routes.go::setupOrgRoutes`). Self-hosted clusters
-//! that ship without org handlers will return 404 here.
+//! These routes live under `/v1/orgs/{orgID}/...`. A server that does not
+//! serve them returns 404.
 
 use reqwest::Method;
 

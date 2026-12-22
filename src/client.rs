@@ -225,9 +225,10 @@ impl ClientBuilder {
 
     /// Node admin token, sent as `X-GraphANN-Admin-Token` on every request.
     ///
-    /// Node-level routes need it once the server runs with `--strict-auth`
-    /// or any tenant holds a key; it bypasses the tenant checks. The value is
-    /// redacted in `Debug` output.
+    /// Node-level routes need it when the server runs with `--strict-auth`, or
+    /// when the server has an admin token and any tenant holds a key. It passes
+    /// every tenant check. The server answers 401 to a wrong token. The value
+    /// is redacted in `Debug` output.
     pub fn admin_token(mut self, token: impl Into<String>) -> Self {
         self.config.admin_token = Some(RedactedApiKey(token.into()));
         self
@@ -348,10 +349,8 @@ impl Client {
     /// also reset the response cache and singleflight group.
     ///
     /// The returned client shares the underlying HTTP transport (a single
-    /// [`reqwest::Client`] connection pool) so this is cheap. Response
-    /// cache and singleflight coalescing are NOT shared across tenants —
-    /// the cloned client always starts with both disabled, since the
-    /// cache key includes only the request path and not the tenant id.
+    /// [`reqwest::Client`] connection pool) so this is cheap. The returned
+    /// client has no response cache and no singleflight coalescing.
     pub fn with_tenant_id(&self, tenant_id: impl Into<String>) -> Client {
         let mut config = self.inner.config.clone();
         config.tenant_id = Some(tenant_id.into());
@@ -375,6 +374,15 @@ impl Client {
 
     pub(crate) fn url(&self, path: &str) -> Result<Url, Error> {
         let trimmed = path.trim_start_matches('/');
+        // `Url::join` resolves dot segments, so an ID of ".." would address
+        // another resource. `path_segment` escapes "/", so such a segment can
+        // come only from the whole ID.
+        let route = trimmed.split('?').next().unwrap_or_default();
+        if let Some(id) = route.split('/').find(|s| matches!(*s, "" | "." | "..")) {
+            return Err(Error::Other(format!(
+                "ID {id:?} is not valid in a URL path"
+            )));
+        }
         let mut base = self.inner.config.base_url.clone();
         if !base.path().ends_with('/') {
             base.set_path(&format!("{}/", base.path()));

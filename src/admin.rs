@@ -38,8 +38,8 @@ impl Client {
     /// Lists backups across tenants, newest first. Feed
     /// [`AdminBackupList::next_cursor`] back through
     /// [`ListAllBackupsOptions::cursor`] until it comes back empty. Only
-    /// routed when the server runs with `--backup-dir`; otherwise the call
-    /// returns [`Error::NotFound`].
+    /// routed when the server has backup storage (`--backup-dir` or
+    /// `--backup-s3-bucket`); otherwise the call returns [`Error::NotFound`].
     pub async fn list_all_backups(
         &self,
         opts: ListAllBackupsOptions,
@@ -74,7 +74,7 @@ impl Client {
     ///
     /// State of the scheduled-backup loop; `enabled` is false when no
     /// `--backup-cron` schedule is configured. Only routed when the server
-    /// runs with `--backup-dir`.
+    /// has backup storage configured.
     pub async fn get_backup_status(&self) -> Result<BackupScheduleStatus, Error> {
         self.request_json(Method::GET, "v1/admin/backups/status", Option::<&()>::None)
             .await

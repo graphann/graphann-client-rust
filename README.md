@@ -10,12 +10,12 @@ service.
 
 ## Install
 
-Install the v0.19.1 GitHub release with a tagged Git dependency. This crate
+Install the v0.20.0 GitHub release with a tagged Git dependency. This crate
 is distributed through GitHub, not crates.io.
 
 ```toml
 [dependencies]
-graphann = { git = "https://github.com/graphann/graphann-client-rust", tag = "v0.19.1" }
+graphann = { git = "https://github.com/graphann/graphann-client-rust", tag = "v0.20.0" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
@@ -83,9 +83,19 @@ Run it against a local server with:
 
 ```bash
 GRAPHANN_BASE_URL=http://localhost:38888 \
-GRAPHANN_API_KEY=ak_demo \
+GRAPHANN_ADMIN_KEY=<node admin token> \
 cargo run --example quickstart
 ```
+
+Set `GRAPHANN_ADMIN_KEY` when the server requires the node admin token to
+create a tenant. This is the case with `--strict-auth`, or when an admin token
+is configured and any tenant has a key. The example creates the tenant
+with the token, mints a tenant key and then uses only that key. It ignores the
+token when you set both `GRAPHANN_TENANT_ID` and `GRAPHANN_API_KEY`.
+
+The node admin token passes every tenant check on the node, so it reads and
+changes the data of all tenants. Keep it with the operator, and give
+applications a tenant key. The server answers 401 to a wrong token.
 
 ## Cargo features
 
@@ -107,7 +117,8 @@ Indexes       list_indexes, create_index, get_index, delete_index, update_index,
               rebuild_graph, get_live_stats, get_index_status
 Documents     add_documents, import_documents, get_pending_status, process_pending,
               clear_pending, get_document, delete_document, bulk_delete_documents,
-              bulk_delete_by_external_ids, get_chunk, delete_chunks,
+              bulk_delete_by_external_ids, get_chunk, get_chunk_by_uuid,
+              delete_chunks,
               list_documents / list_documents_with_prefix /
               list_documents_with_options (Stream), cleanup_orphans
 Search        search (text via `query`, vector via `vector`), search_batch, multi_search
@@ -126,7 +137,8 @@ Set the node admin token with `ClientBuilder::admin_token(...)`; it is sent as
 
 Admin routes (`get_api_key_status`, `list_all_backups`, `get_backup_status`,
 `update_tenant_quota`) need the node admin token. `list_all_backups` and
-`get_backup_status` exist only when the server runs with `--backup-dir`.
+`get_backup_status` exist only when the server runs with `--backup-dir` or
+`--backup-s3-bucket`.
 `list_all_backups` pages by keyset: pass the previous page's `next_cursor`
 in `ListAllBackupsOptions::cursor` until it comes back empty.
 

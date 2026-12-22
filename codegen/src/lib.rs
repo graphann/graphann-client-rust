@@ -113,7 +113,9 @@ pub fn generate(spec_yaml: &str) -> Result<String, Error> {
         .add_ref_types(schemas)
         .map_err(|e| Error::Typify(e.to_string()))?;
 
-    let parsed: syn::File = syn::parse2(type_space.to_stream()).map_err(Error::Syn)?;
+    let mut parsed: syn::File = syn::parse2(type_space.to_stream()).map_err(Error::Syn)?;
+    accept_null_collections(&mut parsed);
+    redact_secrets(&mut parsed);
     let body = line_doc_comments(&prettyplease::unparse(&parsed));
 
     // prettyplease produces valid Rust but not rustfmt's exact layout, and
@@ -140,11 +142,15 @@ pub fn generate(spec_yaml: &str) -> Result<String, Error> {
 
 /// Properties whose spec `default:` documents server behaviour for an *absent*
 /// field. The server rejects the default value when it is sent explicitly
-/// (`fanout`/`novel_only` without `related_to`, internal/server/related.go),
-/// so they must stay `Option` and be omitted when unset instead of becoming
-/// a non-optional field that always serialises.
-const UNSET_ONLY_DEFAULTS: &[(&str, &str)] =
-    &[("SearchRequest", "fanout"), ("SearchRequest", "novel_only")];
+/// (`fanout`/`novel_only` without `related_to`, a search
+/// rule; `apply_later_deletes` on a server that predates it), so they must stay
+/// `Option` and be omitted when unset instead of becoming a non-optional field
+/// that always serialises.
+const UNSET_ONLY_DEFAULTS: &[(&str, &str)] = &[
+    ("RestoreBackupRequest", "apply_later_deletes"),
+    ("SearchRequest", "fanout"),
+    ("SearchRequest", "novel_only"),
+];
 
 fn drop_wire_defaults(schemas: &mut serde_json::Value) {
     for (schema, prop) in UNSET_ONLY_DEFAULTS {
@@ -157,6 +163,88 @@ fn drop_wire_defaults(schemas: &mut serde_json::Value) {
             p.remove("default");
         }
     }
+}
+
+/// The server encodes an unset list or map as `null`, which serde rejects for
+/// `Vec` and `HashMap`. Every such field gets the crate's shared deserializer.
+fn accept_null_collections(file: &mut syn::File) {
+    for item in &mut file.items {
+        let syn::Item::Struct(item) = item else {
+            continue;
+        };
+        for field in &mut item.fields {
+            let syn::Type::Path(ty) = &field.ty else {
+                continue;
+            };
+            let name = ty.path.segments.last().map(|s| s.ident.to_string());
+            if matches!(name.as_deref(), Some("Vec" | "HashMap")) {
+                field.attrs.push(syn::parse_quote!(
+                    #[serde(deserialize_with = "crate::null::null_as_default")]
+                ));
+            }
+        }
+    }
+}
+
+/// Fields that hold a secret. `Debug` output prints them as `<redacted>`.
+const SECRET_FIELDS: &[&str] = &["api_key", "plaintext"];
+
+/// Replaces the derived `Debug` of each struct with a secret field.
+fn redact_secrets(file: &mut syn::File) {
+    let mut impls = Vec::new();
+    for item in &mut file.items {
+        let syn::Item::Struct(item) = item else {
+            continue;
+        };
+        let names: Vec<syn::Ident> = item.fields.iter().filter_map(|f| f.ident.clone()).collect();
+        if !names
+            .iter()
+            .any(|n| SECRET_FIELDS.contains(&n.to_string().as_str()))
+        {
+            continue;
+        }
+        for attr in item
+            .attrs
+            .iter_mut()
+            .filter(|a| a.path().is_ident("derive"))
+        {
+            let derives = attr
+                .parse_args_with(
+                    syn::punctuated::Punctuated::<syn::Path, syn::Token![,]>::parse_terminated,
+                )
+                .expect("typify emits a valid derive list");
+            let kept = derives.into_iter().filter(|p| !p.is_ident("Debug"));
+            *attr = syn::parse_quote!(#[derive(#(#kept),*)]);
+        }
+        let values = item.fields.iter().filter_map(|field| {
+            let name = field.ident.as_ref()?;
+            let value: syn::Expr = if !SECRET_FIELDS.contains(&name.to_string().as_str()) {
+                syn::parse_quote!(&self.#name)
+            } else if is_option(&field.ty) {
+                syn::parse_quote!(&self.#name.as_ref().map(|_| "<redacted>"))
+            } else {
+                syn::parse_quote!(&"<redacted>")
+            };
+            Some(value)
+        });
+        let ty = &item.ident;
+        let ty_name = ty.to_string();
+        let labels = names.iter().map(|n| n.to_string());
+        impls.push(syn::parse_quote! {
+            impl ::std::fmt::Debug for #ty {
+                fn fmt(&self, f: &mut ::std::fmt::Formatter<'_>) -> ::std::fmt::Result {
+                    f.debug_struct(#ty_name)
+                        #(.field(#labels, #values))*
+                        .finish()
+                }
+            }
+        });
+    }
+    file.items.extend(impls);
+}
+
+fn is_option(ty: &syn::Type) -> bool {
+    matches!(ty, syn::Type::Path(p) if p.path.segments.last().is_some_and(|s| s.ident == "Option"))
 }
 
 /// rustfmt converges on this input in two passes; the cap only exists so a

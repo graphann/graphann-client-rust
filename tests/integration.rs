@@ -335,6 +335,53 @@ async fn get_chunk_round_trip() {
     assert_eq!(chunk.end, Some(5));
 }
 
+const CHUNK_UUID: &str = "0190f5fe-7c1a-7c3e-9a55-3f1d2b4c5d6e";
+
+#[tokio::test]
+async fn get_chunk_by_uuid_returns_integer_id() {
+    let (server, client) = fixture().await;
+    Mock::given(method("GET"))
+        .and(path(format!(
+            "/v1/tenants/t_test/indexes/i_abc/chunks/{CHUNK_UUID}"
+        )))
+        .respond_with(
+            ResponseTemplate::new(200).set_body_json(json!({"chunk_id": 42, "text": "hello"})),
+        )
+        .mount(&server)
+        .await;
+    let chunk = client.get_chunk_by_uuid("i_abc", CHUNK_UUID).await.unwrap();
+    assert_eq!(chunk.chunk_id, Some(42));
+
+    #[cfg(feature = "blocking")]
+    {
+        let chunk = tokio::task::spawn_blocking(move || {
+            graphann::blocking::BlockingClient::new(client)
+                .unwrap()
+                .get_chunk_by_uuid("i_abc", CHUNK_UUID)
+                .unwrap()
+        })
+        .await
+        .unwrap();
+        assert_eq!(chunk.chunk_id, Some(42));
+    }
+}
+
+#[tokio::test]
+async fn get_chunk_by_uuid_after_compaction_is_not_found() {
+    let (server, client) = fixture().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(404).set_body_json(json!({
+            "error": {"code": "not_found", "message": "Chunk not found"}
+        })))
+        .mount(&server)
+        .await;
+    let err = client
+        .get_chunk_by_uuid("i_abc", CHUNK_UUID)
+        .await
+        .unwrap_err();
+    assert!(matches!(err, Error::NotFound { .. }), "{err:?}");
+}
+
 #[tokio::test]
 async fn delete_chunks_round_trip() {
     let (server, client) = fixture().await;
@@ -838,14 +885,9 @@ async fn add_documents_defer_save_and_bulk_flags_serialise() {
     assert_eq!(resp.added, Some(2));
 }
 
-/// Default `AddDocumentsRequest` serialisation is byte-compatible with
-/// pre-0.7 SDKs: no `defer_save` / `bulk` / `vector` keys. Pins the wire
-/// shape because the server decodes with `DisallowUnknownFields` and
-/// older servers would 400 on unexpected keys.
-/// `bulk` / `defer_save` are non-optional booleans in the spec, so they are
-/// always present on the wire. Older SDK builds omitted them when false;
-/// the server defaults both to false, so sending them explicitly is
-/// semantically identical.
+/// A default `AddDocumentsRequest` sends no `vector` key, because the server
+/// decodes with `DisallowUnknownFields`. `bulk` and `defer_save` are
+/// non-optional booleans in the spec, so they are always on the wire.
 #[tokio::test]
 async fn add_documents_default_wire_shape() {
     let req = AddDocumentsRequest {
@@ -999,10 +1041,7 @@ async fn search_ef_search_serialises_and_default_omits() {
     assert_eq!(resp.total, Some(0));
 }
 
-/// The server's search body is exactly `{results, total}`. Older SDK
-/// builds also decoded `partial` / `shards_total` / `shards_ok` /
-/// `degraded_shards`, which the server never sends — they came from spec
-/// drift and are gone now. Unknown keys must still decode without error.
+/// A response that carries only some of the sharded-search fields must decode.
 #[tokio::test]
 async fn search_response_ignores_unknown_keys() {
     let resp: SearchResponse = serde_json::from_value(json!({
@@ -1193,7 +1232,7 @@ async fn create_api_key_parses_plaintext_field() {
 }
 
 /// `create_api_key` request body serialises both `user_id` and `name`
-/// even when `user_id` is empty (server reads both keys).
+/// even when `user_id` is empty. The server rejects an empty `user_id`.
 #[tokio::test]
 async fn create_api_key_request_serialises_both_fields() {
     let v = serde_json::to_value(CreateApiKeyRequest {

@@ -4,7 +4,33 @@ All notable changes to the `graphann` Rust SDK are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project adheres to [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.20.0] - 2026-12-22
+
+### Security
+
+- An ID of `""`, `"."` or `".."` returns `Error::Other`, and the client sends no request. No escape protects these values, because a URL library or a proxy removes such a path segment. The request then had another target.
+- `Debug` output of `CreateApiKeyResponse`, `LlmSettings`, `LlmSettingsPatch` and `SwitchEmbeddingModelRequest` shows `<redacted>` for the key. The field and the JSON body keep it.
+
+### Added
+
+- The restore request accepts `apply_later_deletes`. The server then removes from the restored index the document IDs that the source index no longer holds. The SDK sends the field only when you set it, because servers before v4.174.21 answer 400 to it.
+- The restore response has the fields `later_deletes`, `warning` and `deleted_ids`.
+- `Client::get_chunk_by_uuid` and `BlockingClient::get_chunk_by_uuid` read a chunk by the UUID that ingest returns. `get_chunk` still takes the integer ID. This needs server v4.174.24 or later: an older server answers 400 to a UUID. A UUID stops working after compaction, and the server then answers 404. On a sharded index a UUID can also answer 404 when another node holds the chunk. The response chunk ID stays an integer.
+- `examples/quickstart.rs` accepts the node admin token in `GRAPHANN_ADMIN_KEY`. It creates the tenant with the token, mints a tenant key and then uses only that key. If the server refuses the key, it continues with the token.
+
+### Changed
+
+- **Breaking:** `RestoreBackupRequest` has the new field `apply_later_deletes`. A struct literal must set it, for example `apply_later_deletes: None`.
+- **Breaking:** `RestoreBackupResponse` has the new fields `deleted_ids`, `later_deletes` and `warning`. A struct literal, for example in a test, must set them.
+- The vendored spec is from server commit `dc7f198c` (release v4.174.24). It adds the restore fields and the chunk UUID form of get-chunk.
+
+### Fixed
+
+- `examples/quickstart.rs` runs a second time on the same server. It uses a new tenant ID and a server-generated index ID.
+- It sends an API key only when you set `GRAPHANN_TENANT_ID` and `GRAPHANN_API_KEY`.
+- The API key snippet in `AGENTS.md` does not print the key.
+- The documentation of `ClientBuilder::admin_token` states when the server requires the token: with `--strict-auth`, or when the server has an admin token and any tenant holds a key.
+- A `null` list or map in a response reads as empty. The server sends `null` for a list that it does not set. `list_backups`, `process_pending` and other list calls returned `Error::Decode`.
 
 ## [0.19.1] - 2026-12-21
 
@@ -76,7 +102,7 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- Servers before the GRAPH-392 fix send `"results": null` for a search, a related search and an org multi-search that find nothing. The server fix (commit 84de3121) is in server v4.151.90. Batch search is not affected: since server v4.91.35 a failed batch entry has `"results": []`, so the 0.13.0 note about batch `null` was wrong. `search` and `multi_search` now read `null` as an empty `results`. Before, they failed with a decode error. The generated types are unchanged: the client drops a `null` `results` key before it decodes.
+- Servers before v4.151.90 send `"results": null` for a search, a related search and an org multi-search that find nothing. Batch search is not affected: since server v4.91.35 a failed batch entry has `"results": []`, so the 0.13.0 note about batch `null` was wrong. `search` and `multi_search` now read `null` as an empty `results`. Before, they failed with a decode error. The generated types are unchanged: the client drops a `null` `results` key before it decodes.
 
 ### Changed
 
@@ -299,8 +325,7 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- **API-key wire contract corrected** to match the server
-  (`internal/server/apikey_handlers.go`). The create response now decodes
+- **API-key wire contract corrected** to match the server. The create response now decodes
   the one-time secret from the `plaintext` JSON key (was `plaintext_key`),
   the list response reads the `api_keys` wrapper, and the key label rides
   the `name` field (was `description`). `CreateApiKeyRequest` now sends
@@ -428,8 +453,8 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
   gzipped any request body ≥64 KiB and emitted `Content-Encoding: gzip`,
   but the graphann HTTP server does not decode gzipped request bodies.
   The result was silent 400 "Invalid JSON body" errors on `add_documents`
-  / `import_documents` batches that crossed the threshold (a single 50-doc
-  geo-intel batch was enough to trigger it), surfaced by callers as
+  / `import_documents` batches that crossed the threshold (a single
+  50-document batch was enough to trigger it), surfaced by callers as
   intermittent failure modes that depended on payload size. Default
   builders now skip gzip regardless of body size; opt back in via
   `ClientBuilder::compress_requests(true)` when targeting an environment
@@ -557,7 +582,7 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 ### Removed (BREAKING)
 - `Client::get_api_key(key_id)` / `BlockingClient::get_api_key(key_id)`.
   The route `GET /v1/tenants/{tenantID}/api-keys/{keyID}` is **not**
-  registered server-side (see `internal/server/routes.go`); the method
+  registered server-side; the method
   always returned `Error::NotFound`. Use `Client::list_api_keys` and
   filter client-side when you need a single key's metadata.
 

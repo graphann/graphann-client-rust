@@ -1,8 +1,8 @@
 //! API-key management endpoints on [`crate::Client`].
 //!
-//! Mirrors the server-side surface in `internal/server/routes.go`:
-//! per-tenant CRUD with no per-key GET (server only exposes
-//! POST/GET-list/DELETE).
+//! Routes: `POST` and `GET /v1/tenants/{tenantID}/api-keys`,
+//! `DELETE /v1/tenants/{tenantID}/api-keys/{keyID}` and
+//! `DELETE /v1/tenants/{tenantID}/users/{userID}`. No route reads one key.
 
 use reqwest::Method;
 

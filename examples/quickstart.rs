@@ -14,51 +14,103 @@
 //!
 //! ```bash
 //! GRAPHANN_BASE_URL=http://localhost:38888 \
-//! GRAPHANN_API_KEY=ak_test \
 //! cargo run --example quickstart
 //! ```
+//!
+//! Set both `GRAPHANN_TENANT_ID` and `GRAPHANN_API_KEY` to use a tenant that
+//! has keys. The example then ignores `GRAPHANN_ADMIN_KEY`.
+//!
+//! Without them the example creates a new tenant. Set `GRAPHANN_ADMIN_KEY` to
+//! the node admin token when the server requires one. The example then mints a
+//! key for the new tenant and uses only that key.
 
 use std::env;
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use graphann::{
-    AddDocumentsRequest, ClientBuilder, CreateIndexRequest, CreateTenantRequest, Document, Error,
-    SearchRequest, SwitchEmbeddingModelRequest, SwitchEmbeddingModelRequestEmbeddingBackend,
+    AddDocumentsRequest, ClientBuilder, CreateApiKeyRequest, CreateApiKeyRequestRole,
+    CreateIndexRequest, CreateTenantRequest, Document, Error, SearchRequest,
+    SwitchEmbeddingModelRequest, SwitchEmbeddingModelRequestEmbeddingBackend,
     UpsertResourceRequest,
 };
 
 #[tokio::main]
-async fn main() -> Result<(), Error> {
+pub(crate) async fn main() -> Result<(), Error> {
     let base_url =
         env::var("GRAPHANN_BASE_URL").unwrap_or_else(|_| "http://localhost:38888".into());
-    let tenant_id = env::var("GRAPHANN_TENANT_ID").unwrap_or_else(|_| String::from("t_quickstart"));
-    let api_key = env::var("GRAPHANN_API_KEY").unwrap_or_else(|_| String::from("ak_quickstart"));
+    let existing = env::var("GRAPHANN_TENANT_ID")
+        .ok()
+        .zip(env::var("GRAPHANN_API_KEY").ok());
 
-    let client = ClientBuilder::new()
-        .base_url(&base_url)?
-        .api_key(&tenant_id, &api_key)
-        .timeout(Duration::from_secs(30))
-        .max_retries(3)
-        .build()?;
+    let admin_token = env::var("GRAPHANN_ADMIN_KEY")
+        .ok()
+        .filter(|token| !token.is_empty() && existing.is_none());
+
+    let new_builder = || -> Result<ClientBuilder, Error> {
+        Ok(ClientBuilder::new()
+            .base_url(&base_url)?
+            .timeout(Duration::from_secs(30))
+            .max_retries(3))
+    };
+    let mut builder = new_builder()?;
+    if let Some((tenant_id, api_key)) = &existing {
+        builder = builder.api_key(tenant_id, api_key);
+    }
+    if let Some(token) = &admin_token {
+        builder = builder.admin_token(token);
+    }
+    let client = builder.build()?;
 
     println!("checking server health");
     let health = client.health().await?;
     println!("  -> {:?}", health.status);
 
-    println!("creating tenant");
-    let tenant = client
-        .create_tenant(CreateTenantRequest {
-            id: Some(tenant_id.clone()),
-            name: "quickstart".into(),
-        })
-        .await?;
-    let tenant_id = tenant.id.unwrap_or_default();
-    println!("  -> {} ({})", tenant_id, tenant.name.unwrap_or_default());
+    println!("resolving tenant");
+    let (tenant_id, tenant_name) = match &existing {
+        Some((tenant_id, _)) => {
+            let tenant = client.get_tenant(tenant_id).await?;
+            (tenant.id, tenant.name)
+        }
+        None => {
+            // An existing ID answers 409 without the node admin token.
+            let suffix = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_millis();
+            let tenant = client
+                .create_tenant(CreateTenantRequest {
+                    id: Some(format!("t_quickstart_{suffix}")),
+                    name: "quickstart".into(),
+                })
+                .await?;
+            (tenant.id, tenant.name)
+        }
+    };
+    let tenant_id = tenant_id.unwrap_or_default();
+    println!("  -> {} ({})", tenant_id, tenant_name.unwrap_or_default());
+    let mut client = client.with_tenant_id(&tenant_id);
+
+    if admin_token.is_some() {
+        println!("creating API key");
+        let minted = client
+            .create_api_key(CreateApiKeyRequest {
+                name: "quickstart demo".into(),
+                user_id: "u_quickstart".into(),
+                role: Some(CreateApiKeyRequestRole::Admin),
+            })
+            .await;
+        match minted {
+            Ok(key) => {
+                println!("  -> {}", key.id);
+                client = new_builder()?.api_key(&tenant_id, key.plaintext).build()?;
+            }
+            Err(e) => println!("  -> {e} (the example continues with the admin token)"),
+        }
+    }
 
     println!("creating index");
     let index = client
         .create_index(CreateIndexRequest {
-            id: Some("i_quickstart".into()),
             name: "quickstart-index".into(),
             description: Some("Demo index".into()),
             ..Default::default()

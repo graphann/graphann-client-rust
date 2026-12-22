@@ -9,7 +9,7 @@ per-module method files (`src/{tenants,indexes,documents,search,apikey}.rs`).
 
 ```toml
 [dependencies]
-graphann = "0.8"
+graphann = { git = "https://github.com/graphann/graphann-client-rust", tag = "v0.20.0" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
@@ -54,7 +54,7 @@ use graphann::{
 };
 
 # async fn run(client: graphann::Client) -> Result<(), graphann::Error> {
-// Tenant (id optional; when set the create is idempotent).
+// Tenant (id optional; an existing id is a Conflict without the node admin token).
 let tenant = client
     .create_tenant(CreateTenantRequest { id: None, name: "demo".into() })
     .await?;
@@ -129,8 +129,8 @@ let resp = client
 # let _ = resp; Ok(()) }
 ```
 
-Search also accepts a precomputed query vector via `SearchRequest::vector`
-(set `query` or `vector`; both may be set for a hybrid search).
+Search also accepts a precomputed query vector via `SearchRequest::vector`.
+Set `query` or `vector`, not both; the server rejects both with 400.
 
 ## Search: rerank and ef_search
 
@@ -201,8 +201,8 @@ for hit in &resp.results {
 
 Sharded (cluster) responses additionally populate `partial`,
 `shards_total`, `shards_ok`, and `degraded_shards`; all are `None` on
-single-node / single-shard deployments. Note: rerank / candidate_k /
-rerank_k are not applied on the sharded path.
+single-node / single-shard deployments. Sharded text searches can rerank on
+the coordinator; check `rerank_applied`.
 
 ## Search: context budget, min_score, recency, citations
 
@@ -212,7 +212,7 @@ Answer-grounding options (each sent only when set):
 - `min_score` drops results below a score; `min_score_on` (`score` or `rerank_score`) is required with it. The response gains `answerable` (false when nothing reached the threshold) and `min_score_applied` (false when `rerank_score` was asked but the reranker did not run, so results are unfiltered).
 - `recency` boosts fresh documents: `weight * 2^(-age/half_life)` is added to the score, where `age` comes from an RFC3339 string in the sidecar `field`. The response sets `recency_applied`.
 
-Options the server refuses together (each row is a 400 from the server source; wire names are shown, and the Go fields are CamelCase):
+Options the server refuses together (each row is a 400 from the server; wire names are shown):
 
 | Option | Refused with | Rule |
 |---|---|---|
@@ -334,8 +334,8 @@ pre-2026-06 indexes); a concurrent compaction surfaces as `Error::Conflict`.
 
 ## API keys: create / list / revoke
 
-Wire contract matches the server. Create sends `{ user_id, name }` (both
-plain strings; `user_id` may be empty). The create response carries the
+Create sends `{ user_id, name, role? }`. The server requires `user_id` and
+`name`, and `role` when `user_id` names no existing user. The create response carries the
 secret in `plaintext` and it is returned **exactly once** — persist it
 immediately; the server stores only an argon2id hash. List returns the
 `api_keys` wrapper; each item is `{ id, user_id, name, created_at,
@@ -352,8 +352,8 @@ let created = client
         role: Some(CreateApiKeyRequestRole::Editor),
     })
     .await?;
-// Store this NOW — it is never returned again.
-println!("save this key: {}", created.plaintext);
+// Store this NOW — it is never returned again. Do not print it.
+let secret = created.plaintext;
 
 let keys = client.list_api_keys().await?;
 for k in &keys.api_keys {
@@ -402,6 +402,13 @@ match client.search(index_id, SearchRequest { k: 10, ..Default::default() }).awa
 - **16 MB request-body cap.** The server caps request bodies at 16 MB, so
   precomputed-vector batches top out around ~1700 docs. Oversized bodies
   surface as `Error::PayloadTooLarge`. Split large ingests.
+- **Chunk UUIDs are temporary.** `get_chunk` takes the integer id.
+  `get_chunk_by_uuid` takes a UUID from `AddDocumentsResponse::chunk_ids`. A
+  UUID stops working after compaction: the server then answers 404
+  (`Error::NotFound`). The response `chunk_id` is always the integer id.
+  `delete_chunks` accepts integer ids only.
+  On a sharded index a UUID can also answer 404 when another node holds the
+  chunk. Servers before v4.174.24 answer 400 to a UUID.
 - **delete_chunks path quirk.** `delete_chunks(index_id, chunk_ids)` sends
   the ids in the request body and the server ignores the trailing path
   segment (the SDK posts a sentinel `0`). Pass the real ids in the `Vec`,
@@ -414,5 +421,3 @@ match client.search(index_id, SearchRequest { k: 10, ..Default::default() }).awa
 - **Blocking client.** With the `blocking` feature, `BlockingClient`
   mirrors the async surface (`create_index`, `add_documents`, `search`,
   `flush_index`, `create_api_key`, ...) with sync signatures.
-</content>
-</invoke>
