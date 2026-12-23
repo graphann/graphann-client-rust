@@ -10,12 +10,12 @@ service.
 
 ## Install
 
-Install the v0.20.0 GitHub release with a tagged Git dependency. This crate
+Install the v0.21.0 GitHub release with a tagged Git dependency. This crate
 is distributed through GitHub, not crates.io.
 
 ```toml
 [dependencies]
-graphann = { git = "https://github.com/graphann/graphann-client-rust", tag = "v0.20.0" }
+graphann = { git = "https://github.com/graphann/graphann-client-rust", tag = "v0.21.0" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
@@ -118,7 +118,7 @@ Indexes       list_indexes, create_index, get_index, delete_index, update_index,
 Documents     add_documents, import_documents, get_pending_status, process_pending,
               clear_pending, get_document, delete_document, bulk_delete_documents,
               bulk_delete_by_external_ids, get_chunk, get_chunk_by_uuid,
-              delete_chunks,
+              delete_chunk_by_uuid, delete_chunks (deprecated),
               list_documents / list_documents_with_prefix /
               list_documents_with_options (Stream), cleanup_orphans
 Search        search (text via `query`, vector via `vector`), search_batch, multi_search
@@ -176,13 +176,35 @@ so you can iterate cursors with the standard streams toolkit:
 use futures::TryStreamExt;
 # async fn run(client: graphann::Client) -> Result<(), graphann::Error> {
 let mut stream = client.list_documents("i_abc123");
-while let Some(page) = stream.try_next().await? {
-    for doc in page.items {
-        println!("{}", doc.id.unwrap_or_default());
+loop {
+    match stream.try_next().await {
+        Ok(Some(page)) => {
+            if let Some(shards) = page.shards.filter(|s| s.partial) {
+                eprintln!("missing for now: {:?}", shards.degraded_shards);
+            }
+            for doc in page.items {
+                println!("{}", doc.id.unwrap_or_default());
+            }
+        }
+        Ok(None) => break,
+        Err(err) => match err.retry_after() {
+            Some(wait) => {
+                tokio::time::sleep(wait).await;
+                stream.resume(); // repeats the same cursor
+            }
+            None => return Err(err),
+        },
     }
 }
 # Ok(()) }
 ```
+
+- **End.** Only an absent `next_cursor` ends a listing. A page can be short or empty before that. The cursor is opaque: do not build one from an external ID.
+- **Partial pages.** `Page::shards` is the shard status of the page. It is `None` for an index with one shard. `partial` is true when a shard did not answer. The documents of the missing shard come on a later page, possibly after higher IDs. A listing that reaches its end is complete.
+- **Repeats.** After a partial page the server can send an ID again. The stream drops it. It holds no IDs before the first partial page. After it, the memory grows with the number of IDs that the listing returns.
+- **429 and 503.** The client waits for `Retry-After` and repeats the same cursor, up to its retry limit. After that the stream returns the error and ends. `details` of `Error::ServiceUnavailable` can hold the shard status. Call `PageStream::resume` to continue with the same cursor.
+- **Server upgrade.** Start a listing again if it ran during a server upgrade. An older node can end it early without an error.
+- **Server version.** The merged listing needs server v4.174.43 or later. An older server lists only the shard of the node that answers, and it sends no shard status.
 
 ## Generated types
 

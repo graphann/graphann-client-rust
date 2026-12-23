@@ -433,6 +433,7 @@ impl ::std::convert::From<&AdminGcResponse> for AdminGcResponse {
 ///        "unauthorized",
 ///        "forbidden",
 ///        "not_found",
+///        "chunk_uuid_unknown",
 ///        "conflict",
 ///        "quota_exceeded",
 ///        "rate_limited",
@@ -487,6 +488,7 @@ impl ::std::convert::From<&ApiError> for ApiError {
 ///    "unauthorized",
 ///    "forbidden",
 ///    "not_found",
+///    "chunk_uuid_unknown",
 ///    "conflict",
 ///    "quota_exceeded",
 ///    "rate_limited",
@@ -526,6 +528,8 @@ pub enum ApiErrorCode {
     Forbidden,
     #[serde(rename = "not_found")]
     NotFound,
+    #[serde(rename = "chunk_uuid_unknown")]
+    ChunkUuidUnknown,
     #[serde(rename = "conflict")]
     Conflict,
     #[serde(rename = "quota_exceeded")]
@@ -564,6 +568,7 @@ impl ::std::fmt::Display for ApiErrorCode {
             Self::Unauthorized => f.write_str("unauthorized"),
             Self::Forbidden => f.write_str("forbidden"),
             Self::NotFound => f.write_str("not_found"),
+            Self::ChunkUuidUnknown => f.write_str("chunk_uuid_unknown"),
             Self::Conflict => f.write_str("conflict"),
             Self::QuotaExceeded => f.write_str("quota_exceeded"),
             Self::RateLimited => f.write_str("rate_limited"),
@@ -588,6 +593,7 @@ impl ::std::str::FromStr for ApiErrorCode {
             "unauthorized" => Ok(Self::Unauthorized),
             "forbidden" => Ok(Self::Forbidden),
             "not_found" => Ok(Self::NotFound),
+            "chunk_uuid_unknown" => Ok(Self::ChunkUuidUnknown),
             "conflict" => Ok(Self::Conflict),
             "quota_exceeded" => Ok(Self::QuotaExceeded),
             "rate_limited" => Ok(Self::RateLimited),
@@ -995,7 +1001,7 @@ impl ::std::default::Default for BackupMeta {
 ///  ],
 ///  "properties": {
 ///    "enabled": {
-///      "description": "True once a scheduler is running (--backup-dir and --backup-cron both set).",
+///      "description": "True once a scheduler is running (--backup-cron and either --backup-dir or --backup-s3-bucket set).",
 ///      "type": "boolean"
 ///    },
 ///    "interval_seconds": {
@@ -1047,7 +1053,7 @@ impl ::std::default::Default for BackupMeta {
 /// </details>
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct BackupScheduleStatus {
-    ///True once a scheduler is running (--backup-dir and --backup-cron both set).
+    ///True once a scheduler is running (--backup-cron and either --backup-dir or --backup-s3-bucket set).
     pub enabled: bool,
     ///Cadence derived from the cron spec, in seconds.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
@@ -1517,6 +1523,7 @@ impl ::std::default::Default for BulkDeleteDocumentsResponse {
 ///  "type": "object",
 ///  "properties": {
 ///    "chunk_id": {
+///      "description": "For display. The server can give the number to another chunk after a compaction, a delete or a\nrestart, so do not store it and do not use it to delete.\n",
 ///      "type": "integer"
 ///    },
 ///    "chunk_index": {
@@ -1528,6 +1535,10 @@ impl ::std::default::Default for BulkDeleteDocumentsResponse {
 ///    "end": {
 ///      "description": "End byte offset in the original document.",
 ///      "type": "integer"
+///    },
+///    "external_id": {
+///      "description": "Set only for an index with more than one shard.",
+///      "type": "string"
 ///    },
 ///    "start": {
 ///      "description": "Start byte offset in the original document.",
@@ -1542,6 +1553,8 @@ impl ::std::default::Default for BulkDeleteDocumentsResponse {
 /// </details>
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct ChunkResponse {
+    /// For display. The server can give the number to another chunk after a compaction, a delete or a
+    /// restart, so do not store it and do not use it to delete.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub chunk_id: ::std::option::Option<i64>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
@@ -1551,6 +1564,9 @@ pub struct ChunkResponse {
     ///End byte offset in the original document.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub end: ::std::option::Option<i64>,
+    ///Set only for an index with more than one shard.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub external_id: ::std::option::Option<::std::string::String>,
     ///Start byte offset in the original document.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub start: ::std::option::Option<i64>,
@@ -1569,6 +1585,7 @@ impl ::std::default::Default for ChunkResponse {
             chunk_index: Default::default(),
             document_id: Default::default(),
             end: Default::default(),
+            external_id: Default::default(),
             start: Default::default(),
             text: Default::default(),
         }
@@ -3815,7 +3832,7 @@ impl<'de> ::serde::Deserialize<'de> for CreateIndexRequestRerankerApiKeyEnv {
 ///  ],
 ///  "properties": {
 ///    "id": {
-///      "description": "Optional custom tenant ID for deterministic creation (idempotent).",
+///      "description": "Optional custom tenant ID. An ID that exists gets 409, or the existing tenant when the request carries the node admin token.",
 ///      "type": "string"
 ///    },
 ///    "name": {
@@ -3828,7 +3845,7 @@ impl<'de> ::serde::Deserialize<'de> for CreateIndexRequestRerankerApiKeyEnv {
 /// </details>
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct CreateTenantRequest {
-    ///Optional custom tenant ID for deterministic creation (idempotent).
+    ///Optional custom tenant ID. An ID that exists gets 409, or the existing tenant when the request carries the node admin token.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub id: ::std::option::Option<::std::string::String>,
     ///Human-readable tenant name.
@@ -4135,7 +4152,7 @@ impl ::std::default::Default for DeleteTenantResponse {
 ///      "type": "string"
 ///    },
 ///    "id": {
-///      "description": "Optional custom document ID.",
+///      "description": "Your external ID for the document. Set it when you want to replace, read or delete the\ndocument later: it is the only name that all replicas share and that compaction keeps. A\ndocument that you add with a vector and no `id` has no name after compaction, and it can\nthen not be deleted alone.\n",
 ///      "type": "string"
 ///    },
 ///    "metadata": {
@@ -4185,7 +4202,10 @@ pub struct Document {
     ///File path within the repository.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub file_path: ::std::option::Option<::std::string::String>,
-    ///Optional custom document ID.
+    /// Your external ID for the document. Set it when you want to replace, read or delete the
+    /// document later: it is the only name that all replicas share and that compaction keeps. A
+    /// document that you add with a vector and no `id` has no name after compaction, and it can
+    /// then not be deleted alone.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub id: ::std::option::Option<::std::string::String>,
     ///Arbitrary metadata attached to the document.
@@ -4876,6 +4896,7 @@ impl ::std::convert::From<&GcResponse> for GcResponse {
 ///  "type": "object",
 ///  "properties": {
 ///    "chunk_id": {
+///      "description": "For display. The server can give the number to another chunk after a compaction, a delete or a\nrestart, so do not store it and do not use it to delete.\n",
 ///      "type": "integer"
 ///    },
 ///    "chunk_index": {
@@ -4910,6 +4931,8 @@ impl ::std::convert::From<&GcResponse> for GcResponse {
 /// </details>
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct GetDocumentChunk {
+    /// For display. The server can give the number to another chunk after a compaction, a delete or a
+    /// restart, so do not store it and do not use it to delete.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub chunk_id: ::std::option::Option<i64>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
@@ -5162,9 +5185,17 @@ impl ::std::convert::From<&ImportDocumentsRequest> for ImportDocumentsRequest {
 ///  "type": "object",
 ///  "properties": {
 ///    "document_ids": {
+///      "description": "Numbers of the import queue, in the order of the request. They are not document IDs of the\nindex, so do not send them to another route. Use `external_ids`.\n",
 ///      "type": "array",
 ///      "items": {
 ///        "type": "integer"
+///      }
+///    },
+///    "external_ids": {
+///      "description": "The external ID of each document, in the order of the request. It is the `id` of the\ndocument, or an ID that the server makes. It names the document in\n`DELETE .../documents/by-external-id` and in `GET .../documents`.\n",
+///      "type": "array",
+///      "items": {
+///        "type": "string"
 ///      }
 ///    },
 ///    "imported": {
@@ -5191,9 +5222,17 @@ impl ::std::convert::From<&ImportDocumentsRequest> for ImportDocumentsRequest {
 /// </details>
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct ImportDocumentsResponse {
+    /// Numbers of the import queue, in the order of the request. They are not document IDs of the
+    /// index, so do not send them to another route. Use `external_ids`.
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
     #[serde(deserialize_with = "crate::null::null_as_default")]
     pub document_ids: ::std::vec::Vec<i64>,
+    /// The external ID of each document, in the order of the request. It is the `id` of the
+    /// document, or an ID that the server makes. It names the document in
+    /// `DELETE .../documents/by-external-id` and in `GET .../documents`.
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
+    pub external_ids: ::std::vec::Vec<::std::string::String>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub imported: ::std::option::Option<i64>,
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
@@ -5214,6 +5253,7 @@ impl ::std::default::Default for ImportDocumentsResponse {
     fn default() -> Self {
         Self {
             document_ids: Default::default(),
+            external_ids: Default::default(),
             imported: Default::default(),
             index_id: Default::default(),
             message: Default::default(),
@@ -6969,6 +7009,13 @@ impl ::std::default::Default for ListDocumentEntry {
 ///{
 ///  "type": "object",
 ///  "properties": {
+///    "degraded_shards": {
+///      "description": "Identifiers of the shards that did not answer, when present.",
+///      "type": "array",
+///      "items": {
+///        "type": "string"
+///      }
+///    },
 ///    "documents": {
 ///      "type": "array",
 ///      "items": {
@@ -6976,8 +7023,20 @@ impl ::std::default::Default for ListDocumentEntry {
 ///      }
 ///    },
 ///    "next_cursor": {
-///      "description": "Cursor to pass back as `?cursor=` for the next page. Absent on the last page.",
+///      "description": "Cursor to pass back as `?cursor=` for the next page. Absent on the last page. A\npartial page always carries it.\n",
 ///      "type": "string"
+///    },
+///    "partial": {
+///      "description": "Whether one or more shards did not answer, so the page can lack their documents.\nSet only for an index with more than one shard, like the three fields below.\n",
+///      "type": "boolean"
+///    },
+///    "shards_ok": {
+///      "description": "Shards that answered this page.",
+///      "type": "integer"
+///    },
+///    "shards_total": {
+///      "description": "Shards of the index.",
+///      "type": "integer"
 ///    }
 ///  }
 ///}
@@ -6985,12 +7044,27 @@ impl ::std::default::Default for ListDocumentEntry {
 /// </details>
 #[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
 pub struct ListDocumentsResponse {
+    ///Identifiers of the shards that did not answer, when present.
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
+    pub degraded_shards: ::std::vec::Vec<::std::string::String>,
     #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
     #[serde(deserialize_with = "crate::null::null_as_default")]
     pub documents: ::std::vec::Vec<ListDocumentEntry>,
-    ///Cursor to pass back as `?cursor=` for the next page. Absent on the last page.
+    /// Cursor to pass back as `?cursor=` for the next page. Absent on the last page. A
+    /// partial page always carries it.
     #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
     pub next_cursor: ::std::option::Option<::std::string::String>,
+    /// Whether one or more shards did not answer, so the page can lack their documents.
+    /// Set only for an index with more than one shard, like the three fields below.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub partial: ::std::option::Option<bool>,
+    ///Shards that answered this page.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub shards_ok: ::std::option::Option<i64>,
+    ///Shards of the index.
+    #[serde(default, skip_serializing_if = "::std::option::Option::is_none")]
+    pub shards_total: ::std::option::Option<i64>,
 }
 impl ::std::convert::From<&ListDocumentsResponse> for ListDocumentsResponse {
     fn from(value: &ListDocumentsResponse) -> Self {
@@ -7000,8 +7074,12 @@ impl ::std::convert::From<&ListDocumentsResponse> for ListDocumentsResponse {
 impl ::std::default::Default for ListDocumentsResponse {
     fn default() -> Self {
         Self {
+            degraded_shards: Default::default(),
             documents: Default::default(),
             next_cursor: Default::default(),
+            partial: Default::default(),
+            shards_ok: Default::default(),
+            shards_total: Default::default(),
         }
     }
 }
@@ -7045,6 +7123,53 @@ impl ::std::default::Default for ListIndexesResponse {
             indexes: Default::default(),
             total: Default::default(),
         }
+    }
+}
+///How many shards answered a listing. `error.details` of a `503` listing answer.
+///
+/// <details><summary>JSON schema</summary>
+///
+/// ```json
+///{
+///  "description": "How many shards answered a listing. `error.details` of a `503` listing answer.",
+///  "type": "object",
+///  "required": [
+///    "partial",
+///    "shards_ok",
+///    "shards_total"
+///  ],
+///  "properties": {
+///    "degraded_shards": {
+///      "type": "array",
+///      "items": {
+///        "type": "string"
+///      }
+///    },
+///    "partial": {
+///      "type": "boolean"
+///    },
+///    "shards_ok": {
+///      "type": "integer"
+///    },
+///    "shards_total": {
+///      "type": "integer"
+///    }
+///  }
+///}
+/// ```
+/// </details>
+#[derive(::serde::Deserialize, ::serde::Serialize, Clone, Debug)]
+pub struct ListShardStatus {
+    #[serde(default, skip_serializing_if = "::std::vec::Vec::is_empty")]
+    #[serde(deserialize_with = "crate::null::null_as_default")]
+    pub degraded_shards: ::std::vec::Vec<::std::string::String>,
+    pub partial: bool,
+    pub shards_ok: i64,
+    pub shards_total: i64,
+}
+impl ::std::convert::From<&ListShardStatus> for ListShardStatus {
+    fn from(value: &ListShardStatus) -> Self {
+        value.clone()
     }
 }
 ///`ListTenantsResponse`

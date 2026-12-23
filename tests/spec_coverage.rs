@@ -141,10 +141,8 @@ fn entries() -> Vec<Entry> {
         entry("getChunk", &[t, i, ("chunkID", "9")], |c| async move {
             let _ = c.get_chunk(INDEX, CHUNK).await;
         }),
-        // The server reads chunk_ids from the body and ignores the path id;
-        // the SDK sends 0 as a placeholder.
-        entry("deleteChunk", &[t, i, ("chunkID", "0")], |c| async move {
-            let _ = c.delete_chunks(INDEX, vec![CHUNK]).await;
+        entry("deleteChunk", &[t, i, ("chunkID", "u9")], |c| async move {
+            let _ = c.delete_chunk_by_uuid(INDEX, "u9").await;
         }),
         entry("search", &[t, i], |c| async move {
             let _ = c.search(INDEX, body(json!({"query": "q"}))).await;

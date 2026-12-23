@@ -748,6 +748,7 @@ fn classify_error(
             code,
             message,
             retry_after: retry_after_dur,
+            details: api_err.and_then(|e| e.details),
         },
         s if s.is_server_error() => Error::Server {
             status: s.as_u16(),

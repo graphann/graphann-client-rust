@@ -383,23 +383,153 @@ async fn get_chunk_by_uuid_after_compaction_is_not_found() {
 }
 
 #[tokio::test]
-async fn delete_chunks_round_trip() {
+async fn delete_chunk_by_uuid_sends_no_body() {
     let (server, client) = fixture().await;
-    // Path id is a sentinel `0`; chunk_ids ride in the body.
     Mock::given(method("DELETE"))
-        .and(path("/v1/tenants/t_test/indexes/i_abc/chunks/0"))
+        .and(path(format!(
+            "/v1/tenants/t_test/indexes/i_abc/chunks/{CHUNK_UUID}"
+        )))
         .respond_with(ResponseTemplate::new(200).set_body_json(json!({
             "index_id": "i_abc",
-            "deleted": 3,
+            "deleted": 1,
         })))
+        .expect(1)
         .mount(&server)
         .await;
     let resp = client
-        .delete_chunks("i_abc", vec![9, 10, 11])
+        .delete_chunk_by_uuid("i_abc", CHUNK_UUID)
         .await
         .unwrap();
-    assert_eq!(resp.index_id, Some("i_abc".to_string()));
-    assert_eq!(resp.deleted, Some(3));
+    assert_eq!(resp.deleted, Some(1));
+    let reqs = server.received_requests().await.unwrap();
+    // A body makes the server read the request as a delete by integer ID.
+    assert!(reqs[0].body.is_empty(), "body = {:?}", reqs[0].body);
+    // The server reads ContentLength: chunked encoding gives -1, not 0.
+    assert!(reqs[0].headers.get("transfer-encoding").is_none());
+    let length = reqs[0]
+        .headers
+        .get("content-length")
+        .map(|v| v.to_str().unwrap().to_string());
+    assert!(
+        length.is_none() || length.as_deref() == Some("0"),
+        "content-length = {length:?}"
+    );
+}
+
+#[tokio::test]
+async fn delete_chunk_by_uuid_unknown_is_not_found() {
+    let (server, client) = fixture().await;
+    Mock::given(method("DELETE"))
+        .respond_with(ResponseTemplate::new(404).set_body_json(json!({
+            "error": {"code": "chunk_uuid_unknown", "message": "no chunk has this UUID"}
+        })))
+        .mount(&server)
+        .await;
+    let err = client
+        .delete_chunk_by_uuid("i_abc", CHUNK_UUID)
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(err, Error::NotFound(ref m) if m.contains("no chunk")),
+        "{err:?}"
+    );
+    assert_eq!(
+        graphann::ErrorCode::parse("chunk_uuid_unknown"),
+        graphann::ErrorCode::ChunkUuidUnknown
+    );
+}
+
+#[tokio::test]
+async fn delete_chunk_by_uuid_retries_busy_index() {
+    let (server, client) = fixture().await;
+    Mock::given(method("DELETE"))
+        .respond_with(
+            ResponseTemplate::new(503)
+                .insert_header("Retry-After", "0")
+                .set_body_json(json!({
+                    "error": {"code": "service_unavailable", "message": "busy"}
+                })),
+        )
+        .up_to_n_times(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("DELETE"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({"deleted": 1})))
+        .mount(&server)
+        .await;
+    let resp = client
+        .delete_chunk_by_uuid("i_abc", CHUNK_UUID)
+        .await
+        .unwrap();
+    assert_eq!(resp.deleted, Some(1));
+    assert_eq!(server.received_requests().await.unwrap().len(), 2);
+}
+
+#[tokio::test]
+async fn delete_chunk_by_uuid_refuses_path_traversal() {
+    let (server, client) = fixture().await;
+    for id in ["", ".", ".."] {
+        assert!(
+            client.delete_chunk_by_uuid("i_abc", id).await.is_err(),
+            "{id:?}"
+        );
+    }
+    assert!(server.received_requests().await.unwrap().is_empty());
+}
+
+#[tokio::test]
+#[allow(deprecated)]
+async fn delete_chunks_is_refused_without_a_request() {
+    let (server, client) = fixture().await;
+    let err = client
+        .delete_chunks("i_abc", vec![9, 10])
+        .await
+        .unwrap_err();
+    match err {
+        Error::Conflict(m) => {
+            assert!(m.contains("delete_chunk_by_uuid"), "{m}");
+            assert!(m.contains("bulk_delete_by_external_ids"), "{m}");
+        }
+        other => panic!("want Conflict, got {other:?}"),
+    }
+    assert!(server.received_requests().await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn get_chunk_by_uuid_reads_external_id() {
+    let (server, client) = fixture().await;
+    Mock::given(method("GET"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "chunk_id": 3, "text": "hello", "external_id": "doc-1"
+        })))
+        .mount(&server)
+        .await;
+    let chunk = client.get_chunk_by_uuid("i_abc", CHUNK_UUID).await.unwrap();
+    assert_eq!(chunk.external_id.as_deref(), Some("doc-1"));
+}
+
+#[tokio::test]
+async fn import_documents_reads_external_ids() {
+    for (sent, want) in [
+        (json!(["a", "doc_7f3c"]), vec!["a", "doc_7f3c"]),
+        (json!(null), vec![]),
+    ] {
+        let (server, client) = fixture().await;
+        Mock::given(method("POST"))
+            .and(path("/v1/tenants/t_test/indexes/i_abc/import"))
+            .respond_with(ResponseTemplate::new(201).set_body_json(json!({
+                "index_id": "i_abc", "imported": 2, "document_ids": [0, 1],
+                "external_ids": sent, "status": "processing"
+            })))
+            .mount(&server)
+            .await;
+        let req = serde_json::from_value(json!({
+            "documents": [{"text": "a", "id": "a"}, {"text": "b"}]
+        }))
+        .unwrap();
+        let resp = client.import_documents("i_abc", req).await.unwrap();
+        assert_eq!(resp.external_ids, want);
+    }
 }
 
 #[tokio::test]

@@ -174,7 +174,13 @@ impl_blocking_methods! {
     pub fn get_chunk(&self, index_id: &str, chunk_id: i64) -> Result<Chunk, Error> => get_chunk;
     /// Sync wrapper for [`crate::Client::get_chunk_by_uuid`].
     pub fn get_chunk_by_uuid(&self, index_id: &str, chunk_uuid: &str) -> Result<Chunk, Error> => get_chunk_by_uuid;
+    /// Sync wrapper for [`crate::Client::delete_chunk_by_uuid`].
+    pub fn delete_chunk_by_uuid(&self, index_id: &str, chunk_uuid: &str) -> Result<DeleteChunksResponse, Error> => delete_chunk_by_uuid;
     /// Sync wrapper for [`crate::Client::delete_chunks`].
+    #[deprecated(
+        since = "0.21.0",
+        note = "use delete_chunk_by_uuid with a chunk UUID, or bulk_delete_by_external_ids"
+    )]
     pub fn delete_chunks(&self, index_id: &str, chunk_ids: Vec<i64>) -> Result<DeleteChunksResponse, Error> => delete_chunks;
 
     /// Sync wrapper for [`crate::Client::search`].

@@ -9,7 +9,7 @@ per-module method files (`src/{tenants,indexes,documents,search,apikey}.rs`).
 
 ```toml
 [dependencies]
-graphann = { git = "https://github.com/graphann/graphann-client-rust", tag = "v0.20.0" }
+graphann = { git = "https://github.com/graphann/graphann-client-rust", tag = "v0.21.0" }
 tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
 ```
 
@@ -369,6 +369,42 @@ client.delete_user("u_alice").await?;
 
 These calls require Admin RBAC server-side. There is no per-key GET.
 
+## List documents
+
+```rust,no_run
+use futures::TryStreamExt;
+# async fn run(client: graphann::Client) -> Result<(), graphann::Error> {
+let mut stream = client.list_documents("i_abc123");
+loop {
+    match stream.try_next().await {
+        Ok(Some(page)) => {
+            if let Some(shards) = page.shards.filter(|s| s.partial) {
+                eprintln!("missing for now: {:?}", shards.degraded_shards);
+            }
+            for doc in page.items {
+                println!("{}", doc.id.unwrap_or_default());
+            }
+        }
+        Ok(None) => break,
+        Err(err) => match err.retry_after() {
+            Some(wait) => {
+                tokio::time::sleep(wait).await;
+                stream.resume(); // repeats the same cursor
+            }
+            None => return Err(err),
+        },
+    }
+}
+# Ok(()) }
+```
+
+- **End.** Only an absent `next_cursor` ends a listing. A page can be short or empty before that. The cursor is opaque: do not build one from an external ID.
+- **Partial pages.** `Page::shards` is the shard status of the page. It is `None` for an index with one shard. `partial` is true when a shard did not answer. The documents of the missing shard come on a later page, possibly after higher IDs. A listing that reaches its end is complete.
+- **Repeats.** After a partial page the server can send an ID again. The stream drops it. It holds no IDs before the first partial page. After it, the memory grows with the number of IDs that the listing returns.
+- **429 and 503.** The client waits for `Retry-After` and repeats the same cursor, up to its retry limit. After that the stream returns the error and ends. `details` of `Error::ServiceUnavailable` can hold the shard status. Call `PageStream::resume` to continue with the same cursor.
+- **Server upgrade.** Start a listing again if it ran during a server upgrade. An older node can end it early without an error.
+- **Server version.** The merged listing needs server v4.174.43 or later. An older server lists only the shard of the node that answers, and it sends no shard status.
+
 ## Error handling idioms
 
 Every fallible method returns `Result<T, graphann::Error>`. Server statuses
@@ -406,13 +442,29 @@ match client.search(index_id, SearchRequest { k: 10, ..Default::default() }).awa
   `get_chunk_by_uuid` takes a UUID from `AddDocumentsResponse::chunk_ids`. A
   UUID stops working after compaction: the server then answers 404
   (`Error::NotFound`). The response `chunk_id` is always the integer id.
-  `delete_chunks` accepts integer ids only.
-  On a sharded index a UUID can also answer 404 when another node holds the
-  chunk. Servers before v4.174.24 answer 400 to a UUID.
-- **delete_chunks path quirk.** `delete_chunks(index_id, chunk_ids)` sends
-  the ids in the request body and the server ignores the trailing path
-  segment (the SDK posts a sentinel `0`). Pass the real ids in the `Vec`,
-  not the path.
+  Servers before v4.174.24 answer 400 to a UUID.
+- **Integer ids are for display.** The server gives a chunk id or a document
+  id to another chunk or document after a compaction, a delete or a restart.
+  From server v4.177.19, `get_chunk`, `get_document`, `delete_document` and
+  `bulk_delete_documents` return `Error::Conflict` (409) when the id names
+  more than one item, and always on an index with more than one shard. Store
+  the external id and use `list_documents_with_prefix` or
+  `bulk_delete_by_external_ids`.
+- `get_chunk_by_uuid` on an index with more than one shard asks every replica
+  and sets `external_id`. It returns `Error::ServiceUnavailable` (503,
+  retried) when a replica did not answer.
+- **Chunk delete by UUID.** `delete_chunk_by_uuid` deletes one chunk by the
+  UUID from ingest. It sends no body. `Error::NotFound` can mean that
+  compaction dropped the UUID (code `chunk_uuid_unknown`, which
+  `Error::NotFound` does not carry); the text can still exist, so delete the
+  document by external id. After a retry, it can also mean that an earlier
+  attempt deleted the chunk. The server returns `Error::Conflict` on an index
+  with more than one shard. It needs server v4.177.19 or later.
+- `delete_chunks` is deprecated. It sends no request and returns
+  `Error::Conflict`, because the server refuses every delete by integer chunk
+  id.
+- The `document_ids` of `import_documents` are numbers of the import queue.
+  Keep `external_ids` (server v4.177.19 or later) to find the documents.
 - **No request gzip by default.** The stock server does not decode gzipped
   request bodies, so the SDK only gzips when you opt in with
   `ClientBuilder::compress_requests(true)`.

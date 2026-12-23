@@ -4,6 +4,40 @@ All notable changes to the `graphann` Rust SDK are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.21.0] - 2026-12-23
+
+### Added
+
+- `delete_chunk_by_uuid` on `Client` and `BlockingClient` deletes one chunk by the UUID from `AddDocumentsResponse::chunk_ids`. Rust needs this name because `get_chunk` takes an `i64`; Python and TypeScript call the method `delete_chunk` and `deleteChunk`. It sends no body. It needs server v4.177.19 or later; an older server answers 400 and deletes nothing. `Error::NotFound` can mean that compaction dropped the UUID (code `chunk_uuid_unknown`). The text can still exist, so delete the document by external id. After a retry, it can also mean that an earlier attempt deleted the chunk.
+- `ImportDocumentsResponse::external_ids` names each imported document, in the order of the request. Keep it to list, replace or delete the documents. `document_ids` are numbers of the import queue. Servers before v4.177.19 do not send `external_ids`, and the vector is then empty.
+- `ChunkResponse::external_id` is set for an index with more than one shard.
+- `ErrorCode::ChunkUuidUnknown` for the code `chunk_uuid_unknown`.
+- `Page::shards` holds the new type `ListShardStatus` for a page of `list_documents`. `partial` is true when a shard did not answer.
+- `PageStream::resume` continues a stream after an error. The next poll repeats the request with the same cursor.
+- `Error::ServiceUnavailable` carries the `details` of the server. For a listing that no shard can continue, they hold the shard status.
+
+### Changed
+
+- **Breaking:** `delete_chunks` no longer sends a request. It always returns `Error::Conflict`.
+- **Breaking:** `ImportDocumentsResponse` has the new field `external_ids`, and `ChunkResponse` has the new field `external_id`. A struct literal must set them, for example `external_ids: vec![]` and `external_id: None`.
+- **Breaking:** `ErrorCode` has the new variant `ChunkUuidUnknown`. A `match` without a wildcard arm must add it.
+- The documentation of `get_chunk`, `get_document`, `delete_document` and `bulk_delete_documents` states that the integer id is for display. From server v4.177.19 these calls return `Error::Conflict` when the id names more than one item, and always on an index with more than one shard.
+- `get_chunk_by_uuid` on an index with more than one shard asks every replica from server v4.177.19. It returns `Error::ServiceUnavailable` (503 with `Retry-After`, retried) when a replica did not answer.
+- **Breaking:** `Page` has the new field `shards`. A struct literal must set it, for example `shards: None`.
+- **Breaking:** `Error::ServiceUnavailable` has the new field `details`. A struct literal must set it, and a pattern that names every field must add it or `..`.
+- **Breaking:** `ListDocumentsResponse` has the new fields `partial`, `shards_total`, `shards_ok` and `degraded_shards`. A struct literal must set them.
+- The document listing drops an ID that the server sends again after a partial page. From the first partial page on, it keeps the returned IDs in memory. A listing without a partial page keeps none.
+- The document listing by prefix now covers every shard of an index. The merged listing needs server v4.174.43 or later. An older server lists only the shard of the node that answers, and it sends no shard status.
+- The vendored spec is from server commit `032c3198` (release v4.177.19).
+
+### Deprecated
+
+- `delete_chunks` on `Client` and `BlockingClient`. From server v4.177.19 every delete by integer chunk id answers 409, and on an older server the id can name a chunk of another document. `delete_chunks` now sends no request and returns `Error::Conflict`. The message names `delete_chunk_by_uuid` and `bulk_delete_by_external_ids`.
+
+### Fixed
+
+- An empty `next_cursor` ends `list_documents`. The stream started again from the first page before.
+
 ## [0.20.0] - 2026-12-22
 
 ### Security

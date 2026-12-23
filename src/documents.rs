@@ -11,11 +11,18 @@ use crate::pagination::{Page, PageStream};
 use crate::types::{
     AddDocumentsRequest, AddDocumentsResponse, AdminGcResponse, BulkDeleteByExternalIDsResponse,
     BulkDeleteByExternalIdsRequest, BulkDeleteDocumentsRequest, BulkDeleteResponse, Chunk,
-    CleanupOrphansOptions, CleanupOrphansResponse, ClearPendingResponse, DeleteChunksRequest,
-    DeleteChunksResponse, DeleteDocumentResponse, DocumentEntry, GCResponse, GetDocumentResponse,
-    ImportDocumentsRequest, ImportDocumentsResponse, ListDocumentsOptions, ListDocumentsPage,
+    CleanupOrphansOptions, CleanupOrphansResponse, ClearPendingResponse, DeleteChunksResponse,
+    DeleteDocumentResponse, DocumentEntry, GCResponse, GetDocumentResponse, ImportDocumentsRequest,
+    ImportDocumentsResponse, ListDocumentsOptions, ListDocumentsPage, ListShardStatus,
     PendingStatus, ProcessPendingResponse,
 };
+
+/// Error text of the deprecated [`Client::delete_chunks`].
+const DELETE_CHUNKS_REFUSED: &str =
+    "delete_chunks cannot delete by integer chunk ID, because the server \
+gives the numbers to other chunks after a compaction, a delete or a restart. Use \
+delete_chunk_by_uuid with a UUID from AddDocumentsResponse::chunk_ids, or \
+bulk_delete_by_external_ids. No request was sent";
 
 impl Client {
     /// `POST /v1/tenants/{tenantID}/indexes/{indexID}/documents`.
@@ -35,6 +42,9 @@ impl Client {
 
     /// `POST /v1/tenants/{tenantID}/indexes/{indexID}/import`. Returns
     /// immediately — processing happens server-side in the background.
+    /// Keep the `external_ids` of the response to find the documents later.
+    /// The `document_ids` are numbers of the import queue. Servers before
+    /// v4.177.19 do not send `external_ids`.
     pub async fn import_documents(
         &self,
         index_id: &str,
@@ -86,6 +96,11 @@ impl Client {
     }
 
     /// `GET /v1/tenants/{tenantID}/indexes/{indexID}/documents/{docID}`.
+    ///
+    /// The integer document ID is for display. The server returns
+    /// [`crate::Error::Conflict`] when several documents have the ID, and
+    /// always on an index with more than one shard. Use
+    /// [`Client::list_documents_with_prefix`] with the external ID.
     pub async fn get_document(
         &self,
         index_id: &str,
@@ -103,6 +118,11 @@ impl Client {
     }
 
     /// `DELETE /v1/tenants/{tenantID}/indexes/{indexID}/documents/{docID}`.
+    ///
+    /// The integer document ID is for display. The server returns
+    /// [`crate::Error::Conflict`] and deletes nothing when several documents
+    /// have the ID, and always on an index with more than one shard. Use
+    /// [`Client::bulk_delete_by_external_ids`].
     pub async fn delete_document(
         &self,
         index_id: &str,
@@ -120,7 +140,9 @@ impl Client {
     }
 
     /// `DELETE /v1/tenants/{tenantID}/indexes/{indexID}/documents` —
-    /// bulk delete by numeric document id.
+    /// bulk delete by numeric document id. It has the limits of
+    /// [`Client::delete_document`] for each ID. Use
+    /// [`Client::bulk_delete_by_external_ids`].
     pub async fn bulk_delete_documents(
         &self,
         index_id: &str,
@@ -157,7 +179,10 @@ impl Client {
     /// [`Client::get_chunk_by_uuid`] for the UUID that ingest returns.
     ///
     /// Returns [`crate::Error::NotFound`] when the chunk has been
-    /// tombstoned or never existed.
+    /// tombstoned or never existed. The integer ID is for display: the server
+    /// gives the number to another chunk after a compaction, a delete or a
+    /// restart. It returns [`crate::Error::Conflict`] when two chunks have the
+    /// number, and always on an index with more than one shard.
     pub async fn get_chunk(&self, index_id: &str, chunk_id: i64) -> Result<Chunk, Error> {
         let tenant = self.require_tenant()?;
         let path = format!(
@@ -175,9 +200,13 @@ impl Client {
     ///
     /// The `chunk_id` of the response is the integer id. A UUID stops working
     /// when the server compacts the chunk: the call then returns
-    /// [`crate::Error::NotFound`]. On a sharded index it can also return
-    /// `NotFound` when another node holds the chunk. Servers before v4.174.24
-    /// answer 400 to a UUID.
+    /// [`crate::Error::NotFound`]. On a sharded index, servers before
+    /// v4.177.19 also return `NotFound` when another node holds the chunk.
+    /// Servers before v4.174.24 answer 400 to a UUID. Servers from v4.177.19
+    /// ask every replica of an
+    /// index with more than one shard, set `external_id`, and answer 503
+    /// ([`crate::Error::ServiceUnavailable`], retried) when a replica did not
+    /// answer.
     pub async fn get_chunk_by_uuid(
         &self,
         index_id: &str,
@@ -194,27 +223,48 @@ impl Client {
             .await
     }
 
-    /// `DELETE /v1/tenants/{tenantID}/indexes/{indexID}/chunks/{chunkID}`
-    /// — tombstone a batch of chunks in one round-trip.
+    /// `DELETE /v1/tenants/{tenantID}/indexes/{indexID}/chunks/{chunkUUID}`
+    /// — delete the one chunk that has a UUID from
+    /// `AddDocumentsResponse::chunk_ids`. The request has no body.
     ///
-    /// The server route nominally targets a single `{chunkID}` path
-    /// segment but the handler reads `{"chunk_ids": [...]}` from the
-    /// request body and ignores the path id. We send `0` as a placeholder
-    /// to match the Go and Python SDKs' `DeleteChunks` semantics.
-    pub async fn delete_chunks(
+    /// [`crate::Error::NotFound`] does not mean that the text is deleted: after
+    /// compaction a chunk has no UUID (code `chunk_uuid_unknown`), so use
+    /// [`Client::bulk_delete_by_external_ids`]. After a retry, it can also mean
+    /// that an earlier attempt deleted the chunk. The server returns
+    /// [`crate::Error::Conflict`] on an index with more than one shard, and on
+    /// an index with replicas when the chunk is only a part of a document. It
+    /// answers 503 with `Retry-After` while other writes hold the index; the
+    /// client retries. This needs server v4.177.19 or later. An
+    /// older server answers 400 and deletes nothing.
+    pub async fn delete_chunk_by_uuid(
         &self,
         index_id: &str,
-        chunk_ids: Vec<i64>,
+        chunk_uuid: &str,
     ) -> Result<DeleteChunksResponse, Error> {
         let tenant = self.require_tenant()?;
-        // Path id is a sentinel — the body is the source of truth.
         let path = format!(
-            "v1/tenants/{}/indexes/{}/chunks/0",
+            "v1/tenants/{}/indexes/{}/chunks/{}",
             path_segment(tenant),
-            path_segment(index_id)
+            path_segment(index_id),
+            path_segment(chunk_uuid)
         );
-        let body = DeleteChunksRequest { chunk_ids };
-        self.request_json(Method::DELETE, &path, Some(&body)).await
+        self.request_json(Method::DELETE, &path, Option::<&()>::None)
+            .await
+    }
+
+    /// Returns [`crate::Error::Conflict`] and sends no request. Servers from
+    /// v4.177.19 refuse every delete by integer chunk ID with 409, and on an
+    /// older server the ID can name a chunk of another document.
+    #[deprecated(
+        since = "0.21.0",
+        note = "use delete_chunk_by_uuid with a chunk UUID, or bulk_delete_by_external_ids"
+    )]
+    pub async fn delete_chunks(
+        &self,
+        _index_id: &str,
+        _chunk_ids: Vec<i64>,
+    ) -> Result<DeleteChunksResponse, Error> {
+        Err(Error::Conflict(DELETE_CHUNKS_REFUSED.to_string()))
     }
 
     /// Stream of pages from `GET /v1/tenants/.../indexes/.../documents`.
@@ -243,6 +293,12 @@ impl Client {
 
     /// Same as [`Client::list_documents`] with the prefix and page size
     /// taken from `opts`.
+    ///
+    /// On an index with more than one shard, [`Page::shards`] tells whether the
+    /// page lacks the documents of a shard. A later page returns them, so a
+    /// listing that reaches its end is complete. From the first partial page
+    /// on, the stream keeps the returned ids in memory and drops an id that
+    /// comes again.
     pub fn list_documents_with_options(
         &self,
         index_id: &str,
@@ -264,12 +320,20 @@ impl Client {
                 let resp: ListDocumentsPage = client
                     .request_json(Method::GET, &path, Option::<&()>::None)
                     .await?;
+                let shards = resp.partial.map(|partial| ListShardStatus {
+                    partial,
+                    shards_total: resp.shards_total.unwrap_or_default(),
+                    shards_ok: resp.shards_ok.unwrap_or_default(),
+                    degraded_shards: resp.degraded_shards,
+                });
                 Ok(Page {
                     items: resp.documents,
-                    next_cursor: resp.next_cursor,
+                    next_cursor: resp.next_cursor.filter(|c| !c.is_empty()),
+                    shards,
                 })
             }
         })
+        .without_repeats(|doc| doc.id.as_deref())
     }
 
     /// `POST /v1/admin/cleanup-orphans` — admin-only.
